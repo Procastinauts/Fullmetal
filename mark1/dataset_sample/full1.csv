@@ -1,0 +1,601 @@
+Difficulty,TaskType,Description
+7,Work,Code
+7,Work,AI API testing
+6,Work,creating dashboard 
+8,Study,Building the website
+8,Study,coding
+4,Work,Check on the work and the flow of things
+6,Work,"Cleaning datasets, sourcing datasets"
+6,Work,Cleaning data
+3,Work,Data Organisation
+5,Work,Optimising model size and inference speed. 
+10,Work,expenses
+8,Work,Working on front end coding.
+5,Work,Data collection
+6,Work,Presentation 
+6,Meeting,base code
+7,Meeting,Making UI
+3,Work,data preparation 
+5,Study,"Finding synthetic data, live data(api), helping clean data"
+8,Work,"SimPy model simulation, EDA and forecasting "
+10,Work,"providing insight on what can be done better for a user, and testing the limits of the model"
+6,Work,Making a schedule optimizer using all the features discovered during eda
+1,Study,Research and documenting data based on the corresponding field
+4,Study,I am a guitarist I also plan out new ideas to mates 
+3,Study,Study BsN
+7,Study,Study
+8,Study,studying
+6,Work,Check my monthly report
+5,Study,Finishing a practice question for Math homework MCQ 
+7,Composing,Making musical sheets for song 1 to 3 for my band
+9,Work,Creating a minecraft simulation using geometrical vectors to simulate the movement of the players and rendering of blocks
+8,Meeting,Cleaning datasets and removing duplicate entries
+8,Work,I am testing the limits of the model with different inputs
+6,Work,Preparing test cases for the application
+7,Study,Working through practice questions for an exam
+1,Work,Reviewing transaction entries for accuracy
+5,Work,Connecting the calendar feature to the database
+7,Work,Finding relevant information for the project report
+1,Study,revising topics covered in the previous lecture
+7,Work,Checking for bugs in the task assignment feature
+7,Meeting,Checking the system after the latest code changes
+8,Work,Verifying that saved tasks appear correctly
+10,Work,I am writing code for the dashboard
+9,Work,Creating a prototype for the group project
+8,Work,I am connecting the calendar feature to the database
+8,Work,Creating synthetic data for testing
+5,Study,I am working through practice questions for an exam
+7,Work,Currently checking expense records for this month
+5,Study,Currently studying for an upcoming mathematics test
+7,Work,Checking missing values in the dataset
+5,Work,integrating the database with the application
+6,Study,Reading the assigned chapter and taking notes
+7,Work,Updating the department budget spreadsheet
+9,Work,Implementing the workload balancing feature
+2,Study,Documenting dataset variables and their meanings
+8,Work,Collecting datasets for the project
+2,Study,Reading the assigned chapter and taking notes
+7,Work,Building the user login and registration pages
+9,Work,Implementing the workload balancing feature
+5,Meeting,Providing feedback on how the user interface can improve
+8,Composing,Recording a rough version of a new song
+7,Work,Providing feedback on how the user interface can improve
+7,Study,cleaning datasets and removing duplicate entries
+7,Work,Writing scripts to automate data processing
+6,Work,Debugging the task assignment feature
+9,Study,Integrating the database with the application
+4,Meeting,Making sure the deployment process works properly
+7,Work,Testing the website on different devices
+8,Study,Deploying the latest version of the website
+7,Meeting,Reviewing errors and reporting issues to the coding team
+5,Work,Organising the collected data into spreadsheets
+9,Study,Currently checking whether the dataset is suitable for the model
+6,Meeting,Deploying the latest version of the website
+5,Work,Preparing data for the dashboard
+6,Study,Currently preparing slides for a group presentation
+2,Study,Combining data from multiple sources
+8,Study,Testing API requests and fixing response errors
+8,Study,Completing practice questions for statistics
+6,Work,Updating the data collection spreadsheet
+5,Study,Documenting dataset variables and their meanings
+5,Work,Researching data sources and documenting them
+7,Work,Currently testing the application flow from start to finish
+1,Study,Working through practice questions for an exam
+7,Study,Reviewing data quality and consistency
+6,Work,Finding relevant information for the project report
+7,Study,Reading the assigned chapter and taking notes
+8,Study,working on an assignment for class
+1,Meeting,Recording a rough version of a new song
+7,Work,Testing the website on different devices
+7,Work,Checking whether the API works as expected
+8,Work,Checking the accuracy of collected information
+10,Work,Working on testing the application across different screen sizes
+6,Work,Checking missing values in the dataset
+5,Study,I am working on an assignment for class
+6,Work,Testing the application across different screen sizes
+6,Meeting,Improving the code structure and readability
+7,Work,Cleaning datasets and removing duplicate entries
+5,Work,Building the user login and registration pages
+6,Work,Checking for bugs in the task assignment feature
+5,Work,Providing feedback on how the user interface can improve
+7,Work,Preparing the dataset for exploratory data analysis
+4,Work,Building the user login and registration pages
+6,Study,Working on finishing a report for a university module
+2,Work,Writing Python code to connect the AI API
+7,Meeting,Working on improving the code structure and readability
+4,Work,Building the user login and registration pages
+5,Study,整理ing and categorising the project data
+10,Meeting,Testing edge cases in the scheduling feature
+7,Meeting,Coordinating practice schedules for band members
+7,Study,Updating the department budget spreadsheet
+5,Study,Finding suitable public datasets for analysis
+4,Work,I am testing the limits of the model with different inputs
+7,Meeting,Debugging the task assignment feature
+5,Study,Checking whether the API works as expected
+6,Work,Combining data from multiple sources
+6,Work,Providing feedback on how the user interface can improve
+8,Study,Working through practice questions for an exam
+7,Meeting,Verifying that saved tasks appear correctly
+3,Work,Finding relevant information for the project report
+7,Work,I am connecting the calendar feature to the database
+9,Study,Studying for an upcoming mathematics test
+6,Work,Working through practice questions for an exam
+8,Meeting,testing the application across different screen sizes
+5,Study,Organising the collected data into spreadsheets
+4,Work,Writing Python code to connect the AI API
+6,Work,I am debugging the task assignment feature
+8,Work,Testing the limits of the model with different inputs
+9,Work,Testing API requests and fixing response errors
+7,Work,Planning activities for the next teaching session
+7,Meeting,Debugging the task assignment feature
+6,Work,checking whether the API works as expected
+7,Work,Currently testing API requests and fixing response errors
+8,Study,Finishing a report for a university module
+6,Work,Testing API requests and fixing response errors
+9,Meeting,Optimising the model inference speed
+5,Work,Working on reading the assigned chapter and taking notes
+9,Work,整理ing and categorising the project data
+7,Study,Verifying that saved tasks appear correctly
+7,Work,Testing the limits of the model with different inputs
+8,Work,I am finding relevant information for the project report
+10,Study,Fixing bugs in the task management system
+7,Study,Finishing a report for a university module
+3,Work,Cleaning and formatting survey responses
+3,Study,Studying for an upcoming mathematics test
+7,Composing,Arranging the structure of a song
+7,Work,Checking the connection between the front end and backend
+8,Study,Working on the backend functions
+4,Study,Working on the backend functions
+8,Work,Finding suitable public datasets for analysis
+2,Study,Completing a programming exercise
+6,Work,Updating the department budget spreadsheet
+6,Work,Cleaning and formatting survey responses
+7,Study,Developing the scheduling algorithm
+7,Work,Providing feedback on how the user interface can improve
+4,Work,Testing API requests and fixing response errors
+6,Study,Studying for an upcoming mathematics test
+9,Work,Reviewing errors and reporting issues to the coding team
+7,Study,Working through practice questions for an exam
+6,Study,Currently building the front end for the project website
+6,Meeting,Currently testing edge cases in the scheduling feature
+5,Work,Updating the data collection spreadsheet
+5,Work,Providing feedback on how the user interface can improve
+6,Study,Reading the assigned chapter and taking notes
+10,Work,Working on improving the code structure and readability
+4,Meeting,Finding relevant information for the project report
+4,Work,Checking the accuracy of task duration estimates
+6,Composing,coordinating practice schedules for band members
+7,Work,Writing code for the dashboard
+7,Work,Building a recommendation feature for task allocation
+8,Work,Developing the scheduling algorithm
+6,Study,Working on collecting live data through an API
+8,Work,Improving the code structure and readability
+4,Study,Currently finishing a report for a university module
+6,Meeting,Arranging songs for the next performance
+5,Work,Updating the department budget spreadsheet
+7,Work,Developing the scheduling algorithm
+8,Work,Preparing data for the dashboard
+10,Meeting,Checking whether the dataset is suitable for the model
+7,Work,Finding suitable public datasets for analysis
+10,Work,Implementing the workload balancing feature
+7,Meeting,Creating a prototype for the group project
+8,Work,Developing the scheduling algorithm
+10,Work,Finding relevant information for the project report
+6,Study,Reading the assigned chapter and taking notes
+5,Study,Researching sources for a school project
+7,Work,Testing the application across different screen sizes
+8,Work,checking the accuracy of collected information
+8,Work,Updating the department budget spreadsheet
+8,Work,Testing API requests and fixing response errors
+6,Composing,Recording a rough version of a new song
+3,Study,I am organising notes and deadlines for the semester
+9,Work,Combining data from multiple sources
+4,Work,整理ing and categorising the project data
+8,Study,Writing scripts to automate data processing
+2,Work,Planning activities for the next teaching session
+4,Work,Building the user login and registration pages
+7,Study,Currently 整理ing and categorising the project data
+8,Work,Building the user login and registration pages
+4,Work,Working on verifying that saved tasks appear correctly
+7,Meeting,Working on testing the application across different screen sizes
+7,Work,Testing edge cases in the scheduling feature
+6,Study,Reviewing lecture notes and making summaries
+6,Work,Organising the collected data into spreadsheets
+5,Work,Collecting live data through an API
+3,Study,Studying for an upcoming mathematics test
+5,Work,I am documenting dataset variables and their meanings
+8,Study,Cleaning datasets and removing duplicate entries
+8,Work,Reviewing the model output and identifying errors
+4,Meeting,Checking missing values in the dataset
+7,Meeting,Preparing test cases for the application
+7,Study,Organising notes and deadlines for the semester
+2,Work,Updating the data collection spreadsheet
+8,Work,Cleaning datasets and removing duplicate entries
+10,Study,Developing the user interface
+8,Work,Checking the accuracy of collected information
+8,Work,Writing scripts to automate data processing
+7,Composing,Practising guitar for an upcoming performance
+8,Work,Researching data sources and documenting them
+4,Composing,Recording a rough version of a new song
+9,Work,Creating synthetic data for testing
+7,Study,Studying for an upcoming mathematics test
+3,Work,Working on the backend functions
+2,Study,Studying for an upcoming mathematics test
+1,Study,Reading the assigned chapter and taking notes
+3,Study,Planning new song ideas with band members
+4,Meeting,Building the front end for the project website
+5,Study,Currently reviewing the musical parts for the upcoming event
+5,Work,Researching data sources and documenting them
+4,Study,Preparing the monthly financial report
+5,Study,Working on an assignment for class
+7,Work,Building the user login and registration pages
+3,Study,Checking the accuracy of collected information
+1,Composing,Reviewing the musical parts for the upcoming event
+9,Study,Completing a programming exercise
+8,Study,Updating the data collection spreadsheet
+10,Work,Connecting the calendar feature to the database
+7,Work,Preparing test cases for the application
+8,Work,Writing Python code to connect the AI API
+7,Study,Researching data sources and documenting them
+2,Work,Preparing the monthly financial report
+6,Study,Checking for bugs in the task assignment feature
+1,Study,Currently organising notes and deadlines for the semester
+6,Work,Working on creating synthetic data for testing
+5,Work,Testing the limits of the model with different inputs
+5,Work,Researching data sources and documenting them
+6,Work,I am testing the limits of the model with different inputs
+6,Composing,Reviewing the musical parts for the upcoming event
+10,Study,Checking the system after the latest code changes
+7,Study,Learning the chords for the next band practice
+7,Meeting,Reviewing the model output and identifying errors
+9,Study,Preparing sample data for application testing
+4,Study,Studying for an upcoming mathematics test
+9,Study,Reading the assigned chapter and taking notes
+5,Work,Testing the application across different screen sizes
+7,Meeting,Developing the user interface
+6,Work,I am testing the application across different screen sizes
+6,Meeting,Reviewing errors and reporting issues to the coding team
+8,Work,Working on optimising the model inference speed
+5,Composing,Currently practising guitar for an upcoming performance
+2,Meeting,Reviewing students' progress on their assignments
+7,Work,Checking whether the API works as expected
+4,Study,Reviewing the musical parts for the upcoming event
+5,Study,Documenting dataset variables and their meanings
+7,Work,Debugging the task assignment feature
+5,Work,Building the front end for the project website
+6,Study,Updating the data collection spreadsheet
+5,Meeting,Planning new song ideas with band members
+5,Study,Reviewing lecture notes and making summaries
+6,Work,Connecting the calendar feature to the database
+6,Work,Reviewing the model output and identifying errors
+7,Work,Working on the backend functions
+10,Study,Fixing bugs in the task management system
+8,Work,I am creating a prototype for the group project
+9,Work,Testing the application flow from start to finish
+7,Study,Checking whether the dataset is suitable for the model
+5,Study,Checking expense records for this month
+8,Work,Writing Python code to connect the AI API
+8,Work,Finding suitable public datasets for analysis
+5,Meeting,Checking for bugs in the task assignment feature
+7,Study,Writing scripts to automate data processing
+5,Study,Revising topics covered in the previous lecture
+6,Work,Creating a prototype for the group project
+4,Study,Developing the scheduling algorithm
+8,Work,Reviewing transaction entries for accuracy
+5,Work,Improving the website layout and navigation
+6,Meeting,Checking for bugs in the task assignment feature
+8,Study,Testing the limits of the model with different inputs
+7,Study,Preparing the dataset for exploratory data analysis
+7,Study,Preparing sample data for application testing
+8,Work,Developing the user interface
+5,Work,Developing the user interface
+7,Meeting,Reviewing the model output and identifying errors
+7,Work,Implementing the workload balancing feature
+6,Work,Connecting the calendar feature to the database
+4,Meeting,Improving the website layout and navigation
+2,Work,Cleaning and formatting survey responses
+6,Study,Combining data from multiple sources
+7,Composing,Working on arranging the structure of a song
+5,Study,Reviewing the musical parts for the upcoming event
+6,Work,Reviewing transaction entries for accuracy
+7,Study,Documenting dataset variables and their meanings
+9,Meeting,Integrating the database with the application
+8,Study,Collecting live data through an API
+7,Study,Organising notes and deadlines for the semester
+6,Study,Testing the application across different screen sizes
+6,Work,Reviewing errors and reporting issues to the coding team
+5,Study,Completing practice questions for statistics
+8,Study,Checking missing values in the dataset
+4,Work,Writing scripts to automate data processing
+7,Meeting,Developing the user interface
+5,Study,working through practice questions for an exam
+7,Work,Reviewing errors and reporting issues to the coding team
+7,Work,Connecting the calendar feature to the database
+9,Study,Working on the backend functions
+4,Work,Checking whether the API works as expected
+10,Work,Testing API requests and fixing response errors
+5,Study,Working through practice questions for an exam
+8,Work,Checking the connection between the front end and backend
+9,Work,Checking missing values in the dataset
+6,Meeting,Reviewing errors and reporting issues to the coding team
+6,Study,Reviewing the musical parts for the upcoming event
+5,Study,Fixing bugs in the task management system
+6,Study,Working through practice questions for an exam
+9,Meeting,Connecting the calendar feature to the database
+5,Study,Cleaning datasets and removing duplicate entries
+9,Work,Reviewing the model output and identifying errors
+8,Study,Completing a programming exercise
+3,Work,Checking whether the dataset is suitable for the model
+5,Work,Debugging the task assignment feature
+6,Work,Optimising the model inference speed
+8,Study,fixing bugs in the task management system
+5,Work,Cleaning and formatting survey responses
+5,Study,Reviewing lecture notes and making summaries
+3,Study,reading the assigned chapter and taking notes
+7,Study,Working on an assignment for class
+7,Study,Reviewing lecture notes and making summaries
+5,Work,Checking the connection between the front end and backend
+10,Meeting,Checking whether the API works as expected
+3,Work,Optimising the model inference speed
+7,Work,Preparing sample data for application testing
+8,Meeting,Arranging songs for the next performance
+7,Study,Currently reviewing lecture notes and making summaries
+7,Meeting,Implementing the workload balancing feature
+2,Work,Collecting live data through an API
+3,Work,Connecting the calendar feature to the database
+4,Study,Completing practice questions for statistics
+6,Study,Updating the data collection spreadsheet
+6,Work,Organising receipts and expense documents
+7,Work,Running the application and documenting the results
+7,Work,Preparing the monthly financial report
+6,Study,Organising notes and deadlines for the semester
+6,Work,Currently reviewing errors and reporting issues to the coding team
+10,Work,Currently reviewing the model output and identifying errors
+1,Study,Working on an assignment for class
+4,Study,Working on an assignment for class
+6,Work,I am collecting datasets for the project
+4,Study,Working on reviewing lecture notes and making summaries
+5,Work,Fixing bugs in the task management system
+6,Work,Working on preparing sample data for application testing
+6,Work,Reviewing transaction entries for accuracy
+7,Work,Finding relevant information for the project report
+7,Study,Preparing the dataset for exploratory data analysis
+8,Work,Verifying that saved tasks appear correctly
+4,Study,I am studying for an upcoming mathematics test
+5,Work,Building a recommendation feature for task allocation
+6,Work,Building the user login and registration pages
+6,Work,Developing the scheduling algorithm
+4,Work,Checking missing values in the dataset
+5,Work,Currently integrating the database with the application
+10,Work,Reviewing data quality and consistency
+6,Work,building the user login and registration pages
+3,Work,Debugging the task assignment feature
+7,Meeting,Organising the collected data into spreadsheets
+5,Work,Finding suitable public datasets for analysis
+6,Study,Preparing slides for a group presentation
+7,Work,Building the front end for the project website
+8,Study,Cleaning and formatting survey responses
+5,Work,Checking whether the API works as expected
+7,Meeting,Fixing bugs in the task management system
+5,Study,Preparing musical sheets for the band
+10,Work,Reviewing the model output and identifying errors
+5,Study,Checking the accuracy of collected information
+8,Work,Running the application and documenting the results
+6,Study,Finding suitable public datasets for analysis
+6,Work,Reviewing the model output and identifying errors
+7,Work,Testing the application across different screen sizes
+10,Work,Connecting the calendar feature to the database
+1,Study,Finishing a report for a university module
+7,Study,Working on an assignment for class
+8,Study,Checking whether the dataset is suitable for the model
+2,Meeting,Writing code for the dashboard
+7,Study,Documenting dataset variables and their meanings
+9,Work,explaining the coding task to the students
+7,Work,Fixing bugs in the task management system
+4,Work,Debugging the task assignment feature
+5,Study,Currently testing the application flow from start to finish
+6,Study,Creating synthetic data for testing
+5,Work,Collecting live data through an API
+1,Study,Working on revising topics covered in the previous lecture
+7,Study,Combining data from multiple sources
+9,Study,Finishing a report for a university module
+4,Work,Preparing data for the dashboard
+6,Work,Reviewing errors and reporting issues to the coding team
+5,Work,Working on the backend functions
+7,Study,Researching sources for a school project
+3,Study,Completing practice questions for statistics
+5,Work,Debugging the task assignment feature
+8,Study,Organising the collected data into spreadsheets
+5,Work,Checking missing values in the dataset
+7,Study,Developing the scheduling algorithm
+8,Work,Checking whether the dataset is suitable for the model
+5,Work,Organising receipts and expense documents
+7,Study,I am practising guitar for an upcoming performance
+9,Work,Connecting the calendar feature to the database
+9,Study,Writing scripts to automate data processing
+6,Meeting,Writing code for the dashboard
+5,Composing,Preparing musical sheets for the band
+4,Meeting,Making sure the deployment process works properly
+4,Study,Implementing the workload balancing feature
+5,Study,Working on an assignment for class
+6,Study,Preparing slides for a group presentation
+8,Work,Finding suitable public datasets for analysis
+6,Study,Organising notes and deadlines for the semester
+8,Work,Working on working on the backend functions
+6,Study,Organising notes and deadlines for the semester
+3,Study,Preparing sample data for application testing
+4,Meeting,writing scripts to automate data processing
+7,Work,Debugging the task assignment feature
+7,Study,Completing practice questions for statistics
+7,Work,Currently writing Python code to connect the AI API
+7,Study,optimising the model inference speed
+3,Study,Completing a programming exercise
+7,Work,Making sure the deployment process works properly
+6,Work,I am writing code for the dashboard
+6,Work,Cleaning datasets and removing duplicate entries
+7,Work,Verifying that saved tasks appear correctly
+7,Work,Reviewing transaction entries for accuracy
+6,Study,Checking expense records for this month
+7,Work,Testing the application flow from start to finish
+5,Work,Checking the accuracy of task duration estimates
+8,Composing,Preparing musical sheets for the band
+6,Study,Improving the code structure and readability
+4,Work,Improving the code structure and readability
+5,Meeting,Preparing musical sheets for the band
+5,Study,Currently collecting datasets for the project
+3,Study,Finishing a report for a university module
+8,Work,Writing Python code to connect the AI API
+7,Meeting,Testing edge cases in the scheduling feature
+6,Work,Finding relevant information for the project report
+6,Study,Preparing sample data for application testing
+10,Meeting,Reviewing students' progress on their assignments
+5,Study,Improving the code structure and readability
+5,Study,Researching data sources and documenting them
+10,Work,Integrating the database with the application
+8,Work,Currently creating a prototype for the group project
+6,Study,Preparing slides for a group presentation
+6,Work,Running the application and documenting the results
+7,Work,Improving the website layout and navigation
+6,Study,Organising notes and deadlines for the semester
+4,Study,Updating the department budget spreadsheet
+7,Work,Reviewing lecture notes and making summaries
+8,Work,Checking the connection between the front end and backend
+6,Study,Testing edge cases in the scheduling feature
+6,Work,Building the user login and registration pages
+7,Work,Developing the scheduling algorithm
+4,Work,Preparing sample data for application testing
+8,Work,Cleaning datasets and removing duplicate entries
+6,Work,Cleaning and formatting survey responses
+6,Study,Optimising the model inference speed
+5,Study,Collecting live data through an API
+4,Work,Checking whether the API works as expected
+10,Meeting,Testing the website on different devices
+8,Work,Working on the backend functions
+6,Work,I am working on the backend functions
+2,Study,Working through practice questions for an exam
+7,Work,Writing code for the dashboard
+6,Study,Developing the scheduling algorithm
+7,Work,Working on the backend functions
+6,Study,Testing the website on different devices
+5,Work,Preparing data for the dashboard
+7,Work,Organising the collected data into spreadsheets
+3,Meeting,Working on the backend functions
+6,Study,Finding relevant information for the project report
+5,Work,Debugging the task assignment feature
+6,Work,Connecting the calendar feature to the database
+5,Composing,Currently planning new song ideas with band members
+4,Work,Preparing sample data for application testing
+8,Study,Fixing bugs in the task management system
+8,Work,Preparing data for the dashboard
+8,Work,Improving the code structure and readability
+7,Work,Writing Python code to connect the AI API
+6,Work,Integrating the database with the application
+6,Study,Writing scripts to automate data processing
+5,Study,Fixing bugs in the task management system
+6,Work,organising receipts and expense documents
+5,Study,Completing a programming exercise
+7,Work,Building a recommendation feature for task allocation
+4,Study,Studying for an upcoming mathematics test
+6,Study,Reviewing lecture notes and making summaries
+5,Work,Testing the limits of the model with different inputs
+7,Study,working through practice questions for an exam
+6,Work,Cleaning datasets and removing duplicate entries
+7,Work,Debugging the task assignment feature
+6,Meeting,整理ing and categorising the project data
+5,Study,Working on testing the application across different screen sizes
+5,Work,Reviewing data quality and consistency
+6,Work,Checking whether the dataset is suitable for the model
+4,Work,Checking expense records for this month
+7,Study,Currently finishing a report for a university module
+5,Study,Researching data sources and documenting them
+7,Meeting,Debugging the task assignment feature
+7,Study,Reviewing data quality and consistency
+2,Study,Completing a programming exercise
+5,Study,Reviewing the musical parts for the upcoming event
+4,Work,I am developing the scheduling algorithm
+7,Study,Improving the code structure and readability
+7,Work,Debugging the task assignment feature
+5,Study,Preparing sample data for application testing
+6,Work,Working on cleaning and formatting survey responses
+7,Study,I am working through practice questions for an exam
+5,Study,Researching sources for a school project
+3,Study,Revising topics covered in the previous lecture
+4,Work,Reviewing transaction entries for accuracy
+7,Work,Checking missing values in the dataset
+8,Study,Combining data from multiple sources
+4,Study,Documenting dataset variables and their meanings
+3,Study,Working through practice questions for an exam
+4,Study,Completing practice questions for statistics
+7,Work,Verifying that saved tasks appear correctly
+6,Work,Building the user login and registration pages
+7,Work,Updating the department budget spreadsheet
+8,Work,Integrating the database with the application
+8,Work,Currently fixing bugs in the task management system
+8,Study,Preparing the dataset for exploratory data analysis
+4,Work,Checking the system after the latest code changes
+5,Work,I am testing the website on different devices
+3,Study,Improving the code structure and readability
+6,Work,Improving the code structure and readability
+9,Study,Working on reading the assigned chapter and taking notes
+3,Study,Revising topics covered in the previous lecture
+6,Work,Researching sources for a school project
+7,Work,Testing the application flow from start to finish
+4,Study,Checking expense records for this month
+7,Study,Studying for an upcoming mathematics test
+5,Work,Writing scripts to automate data processing
+8,Work,Preparing the dataset for exploratory data analysis
+7,Study,Collecting datasets for the project
+2,Work,Improving the code structure and readability
+7,Work,整理ing and categorising the project data
+2,Work,Creating a prototype for the group project
+8,Study,Completing practice questions for statistics
+5,Composing,Recording a rough version of a new song
+6,Study,Completing practice questions for statistics
+5,Work,Working on working on the backend functions
+8,Work,Writing code for the dashboard
+3,Study,Studying for an upcoming mathematics test
+7,Work,Checking whether the API works as expected
+8,Study,Working on an assignment for class
+6,Work,Developing the user interface
+4,Meeting,Developing the scheduling algorithm
+5,Study,Preparing slides for a group presentation
+8,Composing,Arranging songs for the next performance
+6,Work,Creating a prototype for the group project
+2,Study,Preparing sample data for application testing
+8,Meeting,Currently preparing musical sheets for the band
+4,Study,Currently finishing a report for a university module
+6,Work,整理ing and categorising the project data
+3,Work,Collecting live data through an API
+7,Study,Providing feedback on how the user interface can improve
+8,Work,Reviewing data quality and consistency
+6,Study,Working on researching data sources and documenting them
+6,Work,Updating the department budget spreadsheet
+5,Work,Cleaning and formatting survey responses
+8,Study,researching data sources and documenting them
+7,Work,Reviewing errors and reporting issues to the coding team
+7,Work,Writing code for the dashboard
+7,Study,Preparing sample data for application testing
+8,Work,Connecting the calendar feature to the database
+7,Work,Building the user login and registration pages
+8,Work,Testing API requests and fixing response errors
+8,Study,Working on an assignment for class
+7,Work,Finding relevant information for the project report
+7,Work,Integrating the database with the application
+5,Work,Documenting dataset variables and their meanings
+8,Work,Improving the code structure and readability
+6,Work,Updating the data collection spreadsheet
+9,Work,整理ing and categorising the project data
+6,Work,Writing scripts to automate data processing
+5,Work,I am deploying the latest version of the website
+6,Work,updating the data collection spreadsheet
+6,Meeting,Checking the system after the latest code changes
+7,Work,building the front end for the project website
+8,Work,Reviewing the model output and identifying errors
+3,Work,Updating the data collection spreadsheet
+5,Work,Building the user login and registration pages
+5,Work,Finding suitable public datasets for analysis
+7,Work,updating the data collection spreadsheet
+6,Meeting,Preparing data for the dashboard
+4,Work,Combining data from multiple sources
+6,Meeting,Learning the chords for the next band practice
+7,Study,Revising topics covered in the previous lecture
