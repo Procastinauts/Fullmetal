@@ -1,16 +1,30 @@
-# NOTE THAT THE CURRENT REPO STRUCUTRE IS INEFFICIENT AND IS JUST FOR EASY UNDERSTANDING AND NAVIGATION AS WE ARE STILL PROTOTYPING
-# PLEASE KEEP THIS IN MIND SO DON'T CEMENT ANY FILEPATHS OR ATLEAST TAKE NOTE WHEN YOU DO
+# 🪐 Orbit (Procrastinaut App)
 
-# This is the full repo of the procrastinaut app, the working name for now will be Orbit.
-# The strucutre is contained in different sections called marks:
- 1. Mark3 contains the frontend ui and how it connects to users online
- 2. Mark2 contains the scheduling optimizer, the uses estimates of procrastination and real time tracking to auto shift and adjust to a team's or individual's procrastination habits
- 3. Mark1 contains the prediction models for procrastination minutes, completion, task type and difficulty. It also contains the internal database that is used to constantly recalibrate and tailor the model to each team and user.
+> ⚠️ **PROTOTYPE NOTICE**
+> The current repository structure is intentionally simplified for easy understanding and navigation while we prototype. **Do not hardcode or cement any filepaths yet**—or at least keep track of them if you do, as the directory layout will evolve.
 
-# WHEN MAKING ANY COMMITS PLEASE ANNOUNCE BEFOREHAND IN THE GROUP CHAT TO AVOID ANY CLASHES
-### ALL CONTRIBUTORS MUST UNDERSTAND WHAT EACH NEW COMMIT MEANS AND HOW IT SUPPORTS ORBIT
+---
 
-# THE HOPE IS THAT THE FINAL REPO STRUCUTRE WILL LOOK LIKE THIS 
+## 🏗️ System Architecture ("Marks")
+
+Orbit is organized into three core functional layers:
+
+1. **Mark 3 (`frontend`)** – The user-facing UI and online connection layer.
+2. **Mark 2 (`optimizer`)** – The scheduling optimizer that uses procrastination estimates and real-time tracking to automatically shift and adapt to an individual's or team's habits.
+3. **Mark 1 (`intelligence`)** – The prediction models (forecasting procrastination minutes, completion likelihood, task type, and difficulty) alongside the internal database used to continuously recalibrate and tailor models to each user and team.
+
+---
+
+## 🤝 Contributor Guidelines
+
+* **Announce Before Committing:** Always post in the group chat before pushing commits to avoid merge conflicts and overlapping work.
+* **Commit Clarity:** Ensure every commit has a clear purpose and that all contributors understand what the change does and how it supports Orbit.
+
+---
+
+## 🎯 Target Repository Structure
+
+Once we move past the prototype phase, the goal is to transition into this unified layout:
 
 ```text
 orbit/
