@@ -1,7 +1,8 @@
-nltk
+pyspellchecker
 numpy
 pandas
 scikit-learn
 sentence-transformers
 tqdm==4.70.1
 sqlite
+einops
