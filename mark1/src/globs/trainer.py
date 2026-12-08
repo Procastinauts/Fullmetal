@@ -12,7 +12,8 @@ import pickle
 import re
 import os
 import numpy as np
-import pandas as pd 
+import pandas as pd
+import sqlite3 
 
 MAIN_DIR= Path(__file__).resolve().parent.parent
 MODEL_STASH = MAIN_DIR/"model_stash"
@@ -74,3 +75,13 @@ def olddognewtricks(df,model_file,embedding_model,X_features, y_feature, reg_mod
     specs = f"MAE of {mae:.2f} and R^2 Value of {r2:.2f}"
     Path("piper.pkl").write_bytes(pickle.dumps(piper, protocol=pickle.HIGHEST_PROTOCOL))
     return specs
+
+#def calculating_procrastinationrisk(df):
+    df = df.copy()
+    if "ProcrastinationRisk" in df.columns:
+        return df
+    def min_max_scale(series):
+        denominator = series.max() - series.min()
+        return (series - series.min()) / denominator if denominator != 0 else series - series.min()
+    weekly_sm = df["social_media_hours"].rolling(window=7, min_periods=1).mean()
+    weekly_sm_scaled = min_max_scale(weekly_sm)
