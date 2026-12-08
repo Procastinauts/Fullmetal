@@ -319,27 +319,27 @@ class AutoScheduler:
 
 
 # -------------------------------------------------------------------- demo
-if __name__ == "__main__":
-    data = pd.read_csv("chimera.csv")
-    model = ProcrastinationModel().fit(data)
-    print(f"Cross-validated R^2: {model.cv_r2:.3f} (low: predictions are tendencies)\n")
+# if __name__ == "__main__":
+#     data = pd.read_csv("chimera.csv")
+#     model = ProcrastinationModel().fit(data)
+#     print(f"Cross-validated R^2: {model.cv_r2:.3f} (low: predictions are tendencies)\n")
 
-    today = date.today()
-    d = lambda n: today + timedelta(days=n)
-    tasks = [
-        Task("Finish API refactor",         "Work",      9, 240, d(4)),
-        Task("Study AI frameworks paper",   "Study",     7, 150, d(5)),
-        Task("Sprint planning meeting",     "Meeting",   4,  60, d(1)),
-        Task("Read whitepaper on AI ethics", "Reading",  6,  90, d(6)),
-        Task("Write project report",        "Composing", 8, 180, d(6)),
-        Task("Review stakeholder feedback", "Work",      3,  45, d(2)),
-    ]
-    sched = AutoScheduler(model, "Chronic Procrastinator", today, 7,
-                          sleep={d(1): 5.5},
-                          context={d(3): "Exam/Project Crunch", d(5): "Holiday/Vacation"})
-    plan, unplaced = sched.plan(tasks)
-    pd.set_option("display.width", 220, "display.max_columns", 30)
-    print(plan.drop(columns=["Project", "Milestone", "Note"]).to_string(index=False))
-    print("\nWorkload balance:\n", sched.workload_summary().to_string())
-    for c in unplaced:
-        print(f"Could not fit: {c.task.name} {c.part} (due {c.task.deadline})")
+#     today = date.today()
+#     d = lambda n: today + timedelta(days=n)
+#     tasks = [
+#         Task("Finish API refactor",         "Work",      9, 240, d(4)),
+#         Task("Study AI frameworks paper",   "Study",     7, 150, d(5)),
+#         Task("Sprint planning meeting",     "Meeting",   4,  60, d(1)),
+#         Task("Read whitepaper on AI ethics", "Reading",  6,  90, d(6)),
+#         Task("Write project report",        "Composing", 8, 180, d(6)),
+#         Task("Review stakeholder feedback", "Work",      3,  45, d(2)),
+#     ]
+#     sched = AutoScheduler(model, "Chronic Procrastinator", today, 7,
+#                           sleep={d(1): 5.5},
+#                           context={d(3): "Exam/Project Crunch", d(5): "Holiday/Vacation"})
+#     plan, unplaced = sched.plan(tasks)
+#     pd.set_option("display.width", 220, "display.max_columns", 30)
+#     print(plan.drop(columns=["Project", "Milestone", "Note"]).to_string(index=False))
+#     print("\nWorkload balance:\n", sched.workload_summary().to_string())
+#     for c in unplaced:
+#         print(f"Could not fit: {c.task.name} {c.part} (due {c.task.deadline})")

@@ -22,7 +22,7 @@ import math
 import sys
 
 import pandas as pd
-from predict import AutoScheduler, ProcrastinationModel, Task
+from predict import AutoScheduler, Task, ProcrastinationModel
 
 # Heuristics (assumptions, tune freely)
 ESTIMATE_INFLATION = 1.25   # multiply the user's project estimate
@@ -132,40 +132,45 @@ def project_report(plan, projects):
     return pd.DataFrame(rows)
 
 
-# -------------------------------------------------------------------- demo
-if __name__ == "__main__":
-    data = pd.read_csv("chimera.csv")
+def take_input(data:pd.DataFrame,tasks:list,profile:str,today:date):
     model = ProcrastinationModel().fit(data)
-    print(f"Cross-validated R^2 (real short tasks): {model.cv_r2:.3f}")
-    prof = ["Chronic Procrastinator", "Student", "Disciplined"]
-    print("Learned deadline-distance factor on delay (project sessions only):")
-    print(pd.DataFrame({f"{n}d to deadline": model.deadline_factor(prof, [n] * 3) for n in (0, 3, 14, 28)},
-                       index=prof).round(2).to_string(), "\n")
+    loose = tasks['loose']
+    projects= tasks['projects']
+    return schedule_projects(model,profile,projects,today,loose)
+# -------------------------------------------------------------------- demo
+# if __name__ == "__main__":
+#     data = pd.read_csv("chimera.csv")
+#     # model = ProcrastinationModel().fit(data)
+#     # print(f"Cross-validated R^2 (real short tasks): {model.cv_r2:.3f}")
+#     # prof = ["Chronic Procrastinator", "Student", "Disciplined"]
+#     # print("Learned deadline-distance factor on delay (project sessions only):")
+#     # print(pd.DataFrame({f"{n}d to deadline": model.deadline_factor(prof, [n] * 3) for n in (0, 3, 14, 28)},
+#     #                    index=prof).round(2).to_string(), "\n")
 
-    today = date.today()
-    d = lambda n: today + timedelta(days=n)
-    projects = [
-        Project("Thesis chapter", "Composing", 8, 900, today, d(27)),
-        Project("Group presentation", "Work", 6, 400, today, d(13),
-                milestones=[("Research", 0.4, d(6)), ("Slides", 0.4, d(10)), ("Rehearsal", 0.2, d(12))]),
-    ]
-    loose = [Task("Dentist admin + forms", "Work", 2, 45, d(3)),
-             Task("Weekly reading", "Reading", 4, 90, d(9))]
+#     # today = date.today()
+    # d = lambda n: today + timedelta(days=n)
+    # projects = [
+    #     Project("Thesis chapter", "Composing", 8, 900, today, d(27)),
+    #     Project("Group presentation", "Work", 6, 400, today, d(13),
+    #             milestones=[("Research", 0.4, d(6)), ("Slides", 0.4, d(10)), ("Rehearsal", 0.2, d(12))]),
+    # ]
+    # loose = [Task("Dentist admin + forms", "Work", 2, 45, d(3)),
+    #          Task("Weekly reading", "Reading", 4, 90, d(9))]
 
-    pd.set_option("display.width", 220, "display.max_columns", 30)
-    sched, plan, unplaced = schedule_projects(model, "Student", projects, today, loose)
-    print(plan[["Date", "Day", "Start_By", "End", "Task", "Difficulty", "Focus_Mins",
-                "Expected_Delay_Mins", "Note"]].head(14).to_string(index=False), "\n   ...\n")
-    print("Per week:\n", weekly_summary(plan).to_string(), "\n")
-    print("Per project:\n", project_report(plan, projects).to_string(index=False), "\n")
-    for c in unplaced:
-        print(f"Could not fit: {c.task.name} {c.part} (due {c.task.deadline})")
+    # pd.set_option("display.width", 220, "display.max_columns", 30)
+    # sched, plan, unplaced = schedule_projects(model, "Student", projects, today, loose)
+    # print(plan[["Date", "Day", "Start_By", "End", "Task", "Difficulty", "Focus_Mins",
+    #             "Expected_Delay_Mins", "Note"]].head(14).to_string(index=False), "\n   ...\n")
+    # print("Per week:\n", weekly_summary(plan).to_string(), "\n")
+    # print("Per project:\n", project_report(plan, projects).to_string(index=False), "\n")
+    # for c in unplaced:
+    #     print(f"Could not fit: {c.task.name} {c.part} (due {c.task.deadline})")
 
-    # One week in: thesis is behind (only 100 of the planned minutes done) -> re-plan from today
-    print("\n--- Replan after 7 days (Thesis: 100 min done, Presentation: 150 min done) ---")
-    _, plan2, un2 = schedule_projects(model, "Student", projects, d(7),
-                                      done={"Thesis chapter": 100, "Group presentation": 150})
-    print(weekly_summary(plan2).to_string())
-    print(project_report(plan2, projects).to_string(index=False))
-    for c in un2:
-        print(f"Could not fit: {c.task.name} {c.part} (due {c.task.deadline})")
+    # # One week in: thesis is behind (only 100 of the planned minutes done) -> re-plan from today
+    # print("\n--- Replan after 7 days (Thesis: 100 min done, Presentation: 150 min done) ---")
+    # _, plan2, un2 = schedule_projects(model, "Student", projects, d(7),
+    #                                   done={"Thesis chapter": 100, "Group presentation": 150})
+    # print(weekly_summary(plan2).to_string())
+    # print(project_report(plan2, projects).to_string(index=False))
+    # for c in un2:
+    #     print(f"Could not fit: {c.task.name} {c.part} (due {c.task.deadline})")
