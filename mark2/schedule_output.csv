@@ -1,0 +1,11 @@
+Date,Day,Start_By,End,Task,Type,Difficulty,Est_Mins,Block_Mins,Expected_Delay_Mins,Delay_Risk,Deadline
+2026-12-08,Tue,09:00,10:30,Sprint planning meeting,Meeting,4,60,110,80,normal,2026-12-09
+2026-12-08,Tue,11:00,12:50,Finish API refactor [3/3],Work,9,80,131,83,normal,2026-12-12
+2026-12-09,Wed,09:00,10:15,Review stakeholder feedback,Work,3,45,97,86,normal,2026-12-10
+2026-12-09,Wed,10:47,12:47,Read whitepaper on AI ethics,Reading,6,90,141,86,normal,2026-12-14
+2026-12-10,Thu,09:00,11:00,Write project report [1/2],Composing,8,90,142,87,normal,2026-12-14
+2026-12-10,Thu,11:32,13:22,Finish API refactor [1/3],Work,9,80,131,86,normal,2026-12-12
+2026-12-11,Fri,09:00,10:45,Study AI frameworks paper [2/2],Study,7,75,127,86,normal,2026-12-13
+2026-12-11,Fri,11:17,13:07,Finish API refactor [2/3],Work,9,80,132,89,normal,2026-12-12
+2026-12-12,Sat,09:00,10:45,Study AI frameworks paper [1/2],Study,7,75,125,81,normal,2026-12-13
+2026-12-14,Mon,09:00,11:00,Write project report [2/2],Composing,8,90,142,90,normal,2026-12-14
