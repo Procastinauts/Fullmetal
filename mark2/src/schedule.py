@@ -22,7 +22,9 @@ import math
 import sys
 
 import pandas as pd
-from predict import AutoScheduler, Task, ProcrastinationModel
+from mark2.src.predict import AutoScheduler
+from shared.types import Task
+from mark1.src.predictors.delay import ProcrastinationModel
 
 # Heuristics (assumptions, tune freely)
 ESTIMATE_INFLATION = 1.25   # multiply the user's project estimate
@@ -40,6 +42,7 @@ class Project:
     total_est_mins: int
     start: date
     deadline: date
+    task_id: str = ""
     milestones: list = None   # optional [(label, share_of_effort, due_date), ...]
 
 
@@ -66,6 +69,8 @@ def milestone_plan(p: Project, start: date, last_day: date):
 def project_tasks(p: Project, today: date, done_mins: int = 0):
     """Turn a project into milestone tasks (the scheduler splits them into sessions)."""
     start = max(p.start, today)
+    if p.deadline < start:
+        raise ValueError("Project deadline precedes its start")
     window = (p.deadline - start).days + 1
     buffer_days = max(1, math.ceil(BUFFER_SHARE * window)) if window > 3 else 0
     last_work_day = max(start, p.deadline - timedelta(days=buffer_days))
@@ -76,7 +81,7 @@ def project_tasks(p: Project, today: date, done_mins: int = 0):
         if mins > 0:
             tasks.append(Task(f"{p.name} - {label}", p.task_type, p.difficulty, mins,
                               deadline=we, start=ws, slip_until=p.deadline,
-                              project=p.name, milestone=label, final_deadline=p.deadline))
+                              project=p.task_id or p.name, milestone=label, final_deadline=p.deadline, task_id=p.task_id))
     return tasks
 
 
@@ -100,6 +105,8 @@ class ProjectScheduler(AutoScheduler):
 
 def schedule_projects(model, profile, projects, today, loose_tasks=None, done=None, **kw):
     """Plan projects (+ optional loose tasks). done = {project_name: est_mins_already_done}."""
+    if not projects and not loose_tasks:
+        return None, pd.DataFrame(), []
     last = max([p.deadline for p in projects] + [t.deadline for t in (loose_tasks or [])])
     sched = ProjectScheduler(model, profile, today, (last - today).days + 1, **kw)
     tasks = list(loose_tasks or [])

@@ -11,6 +11,7 @@ Auto-scheduler core: reduces procrastination and balances workload.
 Long projects are handled in project_scheduler.py, which builds on this file.
 Quick demo: python auto_scheduler.py chimera.csv
 """
+import math
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta
 import sys
@@ -53,103 +54,8 @@ REF_DAYS_TO_DEADLINE = 3
 
 
 # ------------------------------------------------------------------- model
-class ProcrastinationModel:
-    """
-    Stage 1 - base model, trained ONLY on real short tasks (rows without a Project_ID):
-              Profile, Day_Of_Week, Life_Event_Context, Sleep_Hours, TaskType,
-              Difficulty, Est_Duration_Mins  ->  expected delay (mins).
-    Stage 2 - deadline-distance factor, learned from project sessions (if the data has
-              them). Per profile, it scales stage 1 by how far the project deadline is.
-              Synthetic rows carry low Sample_Weight; real project logs (weight 1) take
-              over once you append them. Applied to project sessions only.
-    """
-    def __init__(self):
-        pre = ColumnTransformer([
-            ("cat", OneHotEncoder(handle_unknown="ignore"), CAT),
-            ("num", StandardScaler(), NUM),
-        ])
-        self.pipe = make_pipeline(pre, RidgeCV(alphas=np.logspace(-1, 3, 20)))
-        self.adj, self.adj_profiles = None, []
-        self.overrun, self.mean_sleep, self.high_risk = {}, {}, {}
-        self.cv_r2 = None
-
-    def _adj_X(self, profiles, days):
-        d = np.asarray(days, float)
-        shape = [np.log1p(d), np.exp(-d / 2)]          # slow build-up + last-days pressure
-        profiles, cols = np.asarray(profiles), []
-        for p in self.adj_profiles:
-            m = (profiles == p).astype(float)
-            cols += [m, m * shape[0], m * shape[1]]
-        return np.column_stack(cols)
-
-    def fit(self, df: pd.DataFrame):
-        df = df.reset_index(drop=True)
-        proj = df["Project_ID"].fillna("").ne("") if "Project_ID" in df else pd.Series(False, index=df.index)
-        base = df[~proj].reset_index(drop=True)
-        X, y = base[CAT + NUM], base["Procrastination_Mins"].to_numpy()
-
-        # Honest score: real short tasks, held-out participants
-        scores = []
-        for tr, te in GroupKFold(n_splits=5).split(X, y, base["Participant_ID"]):
-            m = clone(self.pipe).fit(X.iloc[tr], y[tr])
-            scores.append(r2_score(y[te], m.predict(X.iloc[te])))
-        self.cv_r2 = float(np.mean(scores))
-        self.pipe.fit(X, y)
-
-        extra = base["Actual_Duration_Mins"] - base["Est_Duration_Mins"] - base["Procrastination_Mins"]
-        self.overrun = extra.groupby(base["Profile"]).median().clip(lower=0).to_dict()
-        self.mean_sleep = base.groupby("Profile")["Sleep_Hours"].mean().to_dict()
-        self.high_risk = base.groupby("Profile")["Procrastination_Mins"].quantile(0.75).to_dict()
-
-        if proj.any():                                   # stage 2
-            pr = df[proj]
-            ratio = pr["Procrastination_Mins"] / np.clip(self.pipe.predict(pr[CAT + NUM]), 5, None)
-            w = pr["Sample_Weight"].to_numpy() if "Sample_Weight" in pr else None
-            self.adj_profiles = sorted(pr["Profile"].unique())
-            self.adj = RidgeCV(alphas=np.logspace(-2, 2, 10), fit_intercept=False).fit(
-                self._adj_X(pr["Profile"], pr["Days_To_Deadline"]), ratio, sample_weight=w)
-        return self
-
-    def deadline_factor(self, profiles, days):
-        """Multiplier on the base delay for project sessions (1.0 = no change)."""
-        profiles, days = np.atleast_1d(profiles), np.atleast_1d(days).astype(float)
-        f = np.ones(len(days))
-        if self.adj is not None:
-            ok = ~np.isnan(days) & np.isin(profiles, self.adj_profiles)
-            if ok.any():
-                f[ok] = np.clip(self.adj.predict(self._adj_X(profiles[ok], days[ok])), 0.5, 2.0)
-        return f
-
-    def predict(self, rows: pd.DataFrame) -> np.ndarray:
-        base = np.clip(self.pipe.predict(rows[CAT + NUM]), 5, None)
-        if self.adj is not None and "Days_To_Deadline" in rows:
-            base = base * self.deadline_factor(rows["Profile"].to_numpy(),
-                                               rows["Days_To_Deadline"].to_numpy(float))
-        return np.clip(base, 5, None)
-
-
-# ------------------------------------------------------------------- tasks
-@dataclass
-class Task:
-    name: str
-    task_type: str            # Work / Study / Meeting / Reading / Composing
-    difficulty: int           # 1-10
-    est_mins: int
-    deadline: date
-    start: date = None        # earliest allowed day (milestone window start)
-    slip_until: date = None   # last-resort day if the window is full (project buffer)
-    project: str = ""
-    milestone: str = ""
-    final_deadline: date = None   # real deadline, used for the model's Days_To_Deadline
-
-
-@dataclass
-class Chunk:
-    task: Task
-    est: int
-    part: str
-    note: str = ""
-
+from mark1.src.predictors.delay import ProcrastinationModel
+from shared.types import Task, Chunk
 
 def split(task: Task):
     n = int(np.ceil(task.est_mins / MAX_CHUNK))
@@ -161,13 +67,14 @@ def split(task: Task):
 class AutoScheduler:
     def __init__(self, model: ProcrastinationModel, profile: str, start: date,
                  horizon_days: int = 7, sleep: dict = None, context: dict = None,
-                 off_days: set = None):
+                 off_days: set = None, daily_minutes: int = 240, day_start: str = "09:00"):
         """
         sleep:    {date: expected hours of sleep}  (default: profile's historical mean)
         context:  {date: Life_Event_Context}       (default: Normal Routine)
         off_days: set of dates with no work
         """
         self.m, self.profile = model, profile
+        self.daily_minutes, self.day_start = daily_minutes, day_start
         self.sleep, self.context = sleep or {}, context or {}
         self.days = [start + timedelta(days=i) for i in range(horizon_days)
                      if (start + timedelta(days=i)) not in (off_days or set())]
@@ -181,7 +88,7 @@ class AutoScheduler:
 
     def _capacity(self, d):
         sleep_factor = np.clip(1 - 0.08 * max(0, 7 - self._sleep(d)), 0.6, 1.0)
-        return BASE_CAPACITY[d.strftime("%A")] * CONTEXT_FACTOR[self._context(d)] * sleep_factor
+        return self.daily_minutes
 
     # prediction (vectorised over candidate days) ------------------------
     def _predict_days(self, c: Chunk, days):
@@ -233,7 +140,7 @@ class AutoScheduler:
         if t.slip_until is None:
             return []
         win = set(self._window(c))
-        return [d for d in self.days if d <= t.slip_until and d not in win]
+        return [d for d in self.days if d <= t.slip_until and d not in win and (t.start is None or d >= t.start)]
 
     # main ---------------------------------------------------------------
     def _options(self, c, days):
@@ -242,7 +149,7 @@ class AutoScheduler:
         true_p, cost_p = self._predict_days(c, days)
         out = []
         for d, procr, cp in zip(days, true_p, cost_p):
-            block = self._block(c, procr)
+            block = self._block(c, procr) + BREAK_MINS
             if self.load[d] + block <= self.cap[d] and self._allowed(c, d, block):
                 out.append((self._cost(c, d, cp, block), d, float(procr), block))
         return out
@@ -291,11 +198,11 @@ class AutoScheduler:
                 easy = min(items, key=lambda p: (p[1].task.difficulty, p[1].est))
                 items.remove(easy)
                 items.insert(0, easy)
-            clock = datetime.combine(d, datetime.strptime(DAY_START, "%H:%M").time())
+            clock = datetime.combine(d, datetime.strptime(self.day_start, "%H:%M").time())
             for _, c, procr, block in items:
                 focus = self._focus(c)
                 rows.append({
-                    "Date": d, "Day": d.strftime("%a"),
+                    "Task_ID": c.task.task_id, "Date": d, "Day": d.strftime("%a"),
                     "Start_By": clock.strftime("%H:%M"),
                     "End": (clock + timedelta(minutes=focus)).strftime("%H:%M"),
                     "Project": c.task.project, "Milestone": c.task.milestone,
@@ -306,7 +213,7 @@ class AutoScheduler:
                     "Delay_Risk": "HIGH" if procr > self.high_risk else "normal",
                     "Deadline": c.task.deadline, "Note": c.note,
                 })
-                clock += timedelta(minutes=round(block) + BREAK_MINS)
+                clock += timedelta(minutes=math.ceil(block))
         return pd.DataFrame(rows)
 
     def workload_summary(self):
