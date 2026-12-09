@@ -22,9 +22,9 @@ import math
 import sys
 
 import pandas as pd
-from mark2.src.predict import AutoScheduler
-from shared.types import Task
-from mark1.src.predictors.delay import ProcrastinationModel
+from optimizer.predict import AutoScheduler
+from shared.schemas import Task
+from intelligence.predictors.delay import ProcrastinationModel
 
 # Heuristics (assumptions, tune freely)
 ESTIMATE_INFLATION = 1.25   # multiply the user's project estimate

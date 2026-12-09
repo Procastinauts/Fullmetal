@@ -1,4 +1,4 @@
-from procrastinate import run
+from intelligence.predictors.procrastinate import run
 
 days = {"fri": 1, "mon": 2, "sat": 3, "sun": 4,"thu":5,"tue":6,"wed":7}
 life_event={"project":1,"holiday":2,"normal":3}

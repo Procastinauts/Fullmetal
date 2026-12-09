@@ -1,14 +1,10 @@
-from dataclasses import dataclass
-from datetime import date, datetime, timedelta
-import sys
-
 import numpy as np
 import pandas as pd
 from sklearn.base import clone
 from sklearn.compose import ColumnTransformer
 from sklearn.linear_model import RidgeCV
 from sklearn.metrics import r2_score
-from sklearn.model_selection import GroupKFold
+from sklearn.model_selection import GroupKFold, KFold
 from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import OneHotEncoder, StandardScaler
 
@@ -50,9 +46,15 @@ class ProcrastinationModel:
         base = df[~proj].reset_index(drop=True)
         X, y = base[CAT + NUM], base["Procrastination_Mins"].to_numpy()
 
-        # Honest score: real short tasks, held-out participants
+        # Honest score: real short tasks, held-out participants.
+        # Single-user (local-first) data has no other participants -> shuffled K-fold instead.
+        groups = base["Participant_ID"] if "Participant_ID" in base else pd.Series(0, index=base.index)
+        if groups.nunique() >= 2:
+            folds = GroupKFold(n_splits=min(5, groups.nunique())).split(X, y, groups)
+        else:
+            folds = KFold(n_splits=min(5, len(base)), shuffle=True, random_state=42).split(X, y)
         scores = []
-        for tr, te in GroupKFold(n_splits=5).split(X, y, base["Participant_ID"]):
+        for tr, te in folds:
             m = clone(self.pipe).fit(X.iloc[tr], y[tr])
             scores.append(r2_score(y[te], m.predict(X.iloc[te])))
         self.cv_r2 = float(np.mean(scores))

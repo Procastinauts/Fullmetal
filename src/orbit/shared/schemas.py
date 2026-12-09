@@ -4,8 +4,9 @@ from datetime import date
 @dataclass
 class Task:
     name: str
-    task_type: str            # Work / Study / Meeting / Reading / Composing
-    difficulty: int           # 1-10
+    desc:str 
+    urg:int  
+    sleep:float    
     est_mins: int
     deadline: date
     start: date = None        # earliest allowed day (milestone window start)

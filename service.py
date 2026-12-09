@@ -6,10 +6,10 @@ import sqlite3
 from contextlib import contextmanager
 import math
 import pandas as pd
-from mark1.src.predictors.delay import ProcrastinationModel
-from mark1.src.predictors.text import TextModels
+from src.orbit.mark1.src.predictors.delay import ProcrastinationModel
+from src.orbit.mark1.src.predictors.text import TextModels
 from mark2.src.schedule import Project, schedule_projects
-from shared.types import Task
+from src.orbit.shared.types import Task
 
 ROOT=Path(__file__).resolve().parent
 CONTEXT={'Normal':'Normal Routine','Project':'Exam/Project Crunch','Holiday':'Holiday/Vacation'}
@@ -32,7 +32,7 @@ class Service:
         data=pd.read_csv(ROOT/'mark1/dataset_sample/chimera.csv')
         self.model=ProcrastinationModel().fit(data)
         if legacy_config:
-            from mark1.src.predictors.legacy import LegacyTextModels
+            from src.orbit.mark1.src.predictors.legacy import LegacyTextModels
             self.text=LegacyTextModels(legacy_config)
             self.text_source='Original saved text models (experimental)'
         else:
