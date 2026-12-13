@@ -5,7 +5,7 @@ from service import Service
 class IntegrationTests(unittest.TestCase):
  @classmethod
  def setUpClass(cls):
-  cls.tmp=tempfile.TemporaryDirectory();cls.s=Service(Path(cls.tmp.name)/'tasks.db');cls.s.train()
+  cls.tmp=tempfile.TemporaryDirectory();cls.s=Service(Path(cls.tmp.name)/'tasks.db');cls.s.train(text_model="baseline")
  @classmethod
  def tearDownClass(cls): cls.tmp.cleanup()
  def setUp(self):

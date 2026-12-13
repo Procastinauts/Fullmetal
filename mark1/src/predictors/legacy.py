@@ -14,7 +14,7 @@ class LegacyTextModels:
         if sklearn.__version__ != config['sklearn_version']:
             raise ValueError('Use the scikit-learn version recorded in the model configuration')
         labels=config['task_labels']
-        if set(labels)!=set(map(str,range(4))) or set(labels.values())!={'Work','Study','Meeting','Reading'}:
+        if labels!={'0':'Meeting','1':'Reading','2':'Study','3':'Work'}:
             raise ValueError('Supply the confirmed original task label mapping for codes 0–3')
         self.labels=labels
         self.stop_words=set(stopwords.words('english'))

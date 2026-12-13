@@ -1,0 +1,24 @@
+{
+  "embedding_model": "sentence-transformers/all-MiniLM-L6-v2",
+  "embedding_dimensions": 384,
+  "embedding_fingerprint": "45bfc60c5b2ff6ef5f01bf4e25d2660ff47a3f50d0237bcb6e733afdfc317dad",
+  "preprocessing": "strip only; no prefix; normalize_embeddings=False",
+  "task_labels": {
+    "0": "Meeting",
+    "1": "Reading",
+    "2": "Study",
+    "3": "Work"
+  },
+  "sklearn_version": "1.9.1",
+  "source_sha256": "45e2bc70d7492b84d6f6a860753955a288aaa7daee9b8a3bf4fbc0b6da909e9f",
+  "bundle_sha256": "5d926d76d497c957e046e327ea2011bbfc5cd1e9a1410e33ccbd3f2c3eaa8973",
+  "unique_descriptions": 260,
+  "excluded_ambiguous_descriptions": 63,
+  "evaluation": {
+    "category_accuracy": 0.75,
+    "difficulty_mae": 1.700060587662917,
+    "train_descriptions": 208,
+    "test_descriptions": 52
+  },
+  "note": "Single held-out description split; not evidence of real-world accuracy. Final models refit on all retained descriptions."
+}

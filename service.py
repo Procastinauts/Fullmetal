@@ -28,16 +28,22 @@ class Service:
         try:
             with db: yield db
         finally: db.close()
-    def train(self, legacy_config=None):
+    def train(self, legacy_config=None, text_model="minilm"):
         data=pd.read_csv(ROOT/'mark1/dataset_sample/chimera.csv')
         self.model=ProcrastinationModel().fit(data)
         if legacy_config:
             from mark1.src.predictors.legacy import LegacyTextModels
             self.text=LegacyTextModels(legacy_config)
             self.text_source='Original saved text models (experimental)'
-        else:
+        elif text_model=='minilm':
+            from mark1.src.predictors.minilm import MiniLMTextModels
+            self.text=MiniLMTextModels()
+            self.text_source='MiniLM (experimental)'
+        elif text_model=='baseline':
             self.text=TextModels().fit(data)
             self.text_source='Text baseline (unvalidated)'
+        else:
+            raise ValueError('Unknown text model')
     def list_tasks(self):
         with self.connect() as db:
             return [json.loads(row[0]) for row in db.execute('SELECT record FROM tasks ORDER BY id')]

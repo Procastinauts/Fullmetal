@@ -13,7 +13,7 @@ class Handler(SimpleHTTPRequestHandler):
     def do_GET(self):
         path=urlparse(self.path).path
         if path=='/api/tasks': return self.send_json(self.server.service.list_tasks())
-        if path=='/api/health': return self.send_json({'ready':True,'storage':'SQLite','model':'Text baseline + Mark 2 delay model'})
+        if path=='/api/health': return self.send_json({'ready':True,'storage':'SQLite','model':self.server.service.text_source})
         if path.startswith('/api/'): return self.send_json({'error':'Not found'},404)
         return super().do_GET()
     def do_POST(self):
@@ -34,8 +34,8 @@ class Handler(SimpleHTTPRequestHandler):
             import traceback;traceback.print_exc();self.send_json({'error':'Server error. Check terminal.'},500)
 
 def main():
-    parser=argparse.ArgumentParser();parser.add_argument('--port',type=int,default=8767);parser.add_argument('--legacy-config',help='Confirmed configuration for original text models');args=parser.parse_args()
-    service=Service();print('Training included prototype models…',flush=True);service.train(args.legacy_config)
+    parser=argparse.ArgumentParser();parser.add_argument('--port',type=int,default=8767);parser.add_argument('--legacy-config',help='Confirmed configuration for original text models');parser.add_argument('--text-model',choices=['minilm','baseline'],default='minilm');args=parser.parse_args()
+    service=Service();print('Training included prototype models…',flush=True);service.train(args.legacy_config,args.text_model)
     server=ThreadingHTTPServer(('127.0.0.1',args.port),Handler);server.service=service;server.lock=threading.Lock()
     print(f'Ready: http://127.0.0.1:{args.port} | Delay CV R²: {service.model.cv_r2:.3f}',flush=True)
     server.serve_forever()

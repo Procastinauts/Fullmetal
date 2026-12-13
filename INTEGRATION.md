@@ -1,52 +1,47 @@
-# Local integration handoff
+# Integration handoff
 
-Based on the GitHub ZIP for upstream dc11894a8ca53f6323f7160fab76ea72ba19e01f, downloaded 8 December 2026.
+Branch: `preethi/connect-marks`. Based on upstream dc11894. No main-branch changes.
 
-This is now a proper clone of Fullmetal on branch `preethi/connect-marks`, based on upstream dc11894. The earlier snapshot copy is separate. No changes to main are required.
+## First run (MiniLM desktop prototype)
 
-## Run
+Use Python 3.11–3.13 in a virtual environment, from the repository root:
 
-Use Python 3.11–3.13 with requirements.txt installed in a virtual environment. From the repository root:
-
+    python -m pip install -r requirements.txt
+    python -m mark1.setup_minilm
     python main.py --port 8767
 
-On this machine, use `.venv/bin/python` in this checkout. Open http://127.0.0.1:8767 . The old UI remains separately at port 8765.
+Open http://127.0.0.1:8767 . On Preethi's machine use `.venv/bin/python`.
+
+Setup downloads all-MiniLM-L6-v2, trains its matching text models and writes a manifest. Model downloads and generated bundles live under ignored `data/`; they are not checked into Git. Startup subsequently loads the MiniLM bundle offline. If it is missing or incompatible, startup fails with instructions rather than silently using another model.
 
 ## Connected flow
 
-Add task → SQLite → Calendar / Suggest schedule → Mark 1 text baseline → Mark 1 delay model → Mark 2 project/session scheduler → review → apply to calendar.
+Task entry → SQLite → schedule preview → MiniLM task category/difficulty → moved Mark 2 delay model → Mark 2 session/project scheduling → review and apply calendar sessions.
 
-The app starts empty rather than importing demo records. Tasks persist in data/tasks.sqlite. Sessions are still browser-local. This is a local single-computer demo, with fixed demo member identities, not an authenticated multi-user deployment. Browser profiles do not share calendars. Existing UI data at port 8765 is unchanged.
+Clifford confirmed on 8 December 2026: Meeting=0, Reading=1, Study=2, Work=3. MiniLM produces 384 features. Its classifier, difficulty regressor and separate scalers are trained together; none of the existing 768-feature artifacts is overwritten or reused for MiniLM. Category uses logistic regression (categorical target); difficulty uses ridge regression. Both have their own StandardScaler. Inference and training use the same stripped descriptions, without stopword removal or embedding normalisation. Manifest records the encoder fingerprint, dimensions, labels, sklearn version, source and model hashes.
 
-## Changes
+## Evaluation
 
-- Moved Mark 2's ProcrastinationModel to mark1/src/predictors/delay.py.
-- Centralised Task and Chunk in shared/types.py.
-- Added explicit task IDs throughout scheduling, avoiding ambiguity from duplicate descriptions.
-- Added daily availability, future-date validation, task size limit (1440 minutes), owner isolation, API validation and SQLite persistence.
-- Fixed scheduling fallback to respect start dates; capacity accounts for breaks.
-- Tasks up to and including 240 minutes are loose tasks; longer tasks use the existing automatic milestone/project splitting. Project estimates are inflated by 25% as in the original algorithm.
-- Replaced the broken interactive input path with the web form. Main entry point is root main.py.
-- Calendar suggestions are previews; applying explicitly replaces selected members' existing sessions.
+See reports/minilm-evaluation.json. Descriptions are grouped by normalised wording before splitting. Conflicting category labels exclude 63 distinct descriptions. Repeated difficulty labels are aggregated by median. Remaining 260 unique descriptions: 208 training, 52 held out, stratified by category, seed 42. Category accuracy: 0.75. Difficulty MAE: about 1.70 on the 1–10 scale. After evaluation, final models are fit on all 260 retained descriptions.
 
-## Model limitations and decisions needing team review
+These are one-split dataset results, not proof of real-world accuracy. Dataset origin, label consistency and near-duplicate leakage require further review. Mark 2 delay-model participant-group CV R² is about 0.055; scheduling predictions remain experimental. No claim of optimality is justified.
 
-The legacy embedding .pkl files are preserved but NOT executed by this integration. Their matching embedder/version and label mapping are not established. A separate TF-IDF + logistic/ridge text baseline is trained on unique descriptions from chimera.csv. It is explicitly labelled and has no established accuracy. The original Mark 2 delay model is trained on chimera.csv with participant-group validation; observed mean R² was about 0.055. This is weak predictive performance. No claim of optimality or reliable behaviour prediction is justified.
+## Later Nomic deployment
 
-Completion likelihood remains unconnected. No automatic retraining or progress tracking is implemented. Milestones are generated automatically; custom milestone input is not in this UI. Scheduling defaults to the Student profile with one shared daily availability/sleep/context setting across selected members; there are no recurring meetings or individual availability windows. Saved task urgency/stress are not inputs to the Mark 2 delay model. Per-task sleep/context are retained but scheduling uses the explicitly entered planning context. Model outputs are estimates, not measurements.
+Original 768-feature pickle files remain unchanged under mark1/src/model_stash. The opt-in adapter uses the original prototype's NLTK English stopword preprocessing and the confirmed label map. Install requirements-legacy.txt and the English stopword corpus, prepare a verified local Nomic encoder, copy config/nomic.example.json with its real absolute path, then:
 
-Manual session edits do not rerun the optimizer. Updating a task does not automatically invalidate/recompute existing sessions. Review/replan after changing tasks. Calendar sessions are not synced to SQLite yet.
+    python main.py --legacy-config /path/to/nomic.json
 
-## Validation
+The adapter verifies feature dimension and sklearn version. Nomic execution is not enabled or verified in this MiniLM milestone. A matching dimension alone is not proof that the encoder revision matches training. Validate encoder/preprocessing and predictions before the later switch. Baseline remains explicitly opt-in with `--text-model baseline` for comparison/testing only.
+
+## Scheduling and storage
+
+Tasks up to and including 240 minutes are loose tasks. Longer tasks use the original automatic project/milestone splitting and 25% estimate inflation. Inputs are limited to 1440 minutes. The scheduler respects start/deadline dates and capacity including breaks; unplaced work is reported. Stable task IDs survive splitting. Apply explicitly replaces selected members' browser sessions.
+
+Tasks persist in data/tasks.sqlite. Sessions remain browser-local. No authentication or shared cross-device calendar, custom milestone UI, automatic progress tracking, or automatic recalculation after task edits. Planning uses the Student profile with shared daily availability/sleep/context across selected members. Task urgency/stress are retained but are not Mark 2 model inputs. Completion likelihood remains unavailable. Original demo UI at port 8765 is separate.
+
+## Tests
 
     python -m unittest discover -s tests -v
 
-Tests cover persistent storage, input validation, empty plans, overdue tasks, unavailable capacity, owner separation, future dates, deadlines and non-overlap using trained models. Browser check covered creating a task, generating a prediction/schedule preview, applying it, and deleting the test task. All test records were removed.
-
-## Original model adapter
-
-`python main.py --legacy-config /path/to/confirmed-config.json` selects the original saved category/difficulty models and connects their outputs to Mark 2. No silent baseline fallback occurs if setup fails.
-
-Configuration requires `embedding_path` (a local, compatible SentenceTransformer), `sklearn_version` (the pickles record 1.9.1), and `task_labels` (confirmed mapping of numeric string keys 0–3 to Work/Study/Meeting/Reading). Original prototype category.py uses nomic-ai/nomic-embed-text-v1 and NLTK English stopword preprocessing; the Fullmetal installer currently selects all-MiniLM-L6-v2 instead. Saved scaler and text models expect 768 features. Dimensions alone do not prove compatibility. The mapping and original training embedder still require confirmation. Adapter implementation is present but original-model end-to-end execution is NOT verified.
-
-The original delay pickle is preserved. Scheduling uses the moved Mark 2 delay model as requested in the handoff. Completion likelihood remains outside the current connected flow.
+Seven tests pass after MiniLM setup: persistence/validation, empty and overdue plans, capacity limits, owner isolation, deadlines/non-overlap, confirmed labels/bundle metadata, empty description rejection, and real MiniLM prediction through scheduling. MiniLM tests explicitly skip if setup has not been run. A run with skips is not full validation.
