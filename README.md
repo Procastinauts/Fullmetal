@@ -1,3 +1,5 @@
+> **Run the integrated prototype:** see [INTEGRATION.md](INTEGRATION.md) for setup, current folders, model results and limitations. The architecture below describes the planned structure.
+
 # 🪐 Orbit (Procrastinaut App)
 
 > ⚠️ **PROTOTYPE NOTICE**

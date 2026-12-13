@@ -1,0 +1,7 @@
+__pycache__/
+*.pyc
+.venv/
+data/
+.DS_Store
+src/orbit/intelligence/local_model
+src/orbit/dataset_sample
