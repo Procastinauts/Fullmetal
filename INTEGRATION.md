@@ -1,18 +1,30 @@
 # Integration handoff
 
-Branch: `preethi/connect-marks`. Based on upstream dc11894. No main-branch changes.
+Branch: `preethi/connect-marks`. Includes main dc11894 and Clifford’s clifffinish f05e1fb restructuring. No main-branch changes.
 
 ## First run (MiniLM desktop prototype)
 
 Use Python 3.11–3.13 in a virtual environment, from the repository root:
 
     python -m pip install -r requirements.txt
-    python -m mark1.setup_minilm
+    python setup_minilm.py --dataset /path/to/chimera.csv
     python main.py --port 8767
 
 Open http://127.0.0.1:8767 . On Preethi's machine use `.venv/bin/python`.
 
+The team dataset is now ignored upstream. Obtain chimera.csv from the team; setup copies it to ignored src/orbit/dataset_sample/chimera.csv. It is required for delay-model training at startup.
+
 Setup downloads all-MiniLM-L6-v2, trains its matching text models and writes a manifest. Model downloads and generated bundles live under ignored `data/`; they are not checked into Git. Startup subsequently loads the MiniLM bundle offline. If it is missing or incompatible, startup fails with instructions rather than silently using another model.
+
+## Current structure
+
+- `src/orbit/app`: browser UI and calendar.
+- `src/orbit/intelligence`: text models, delay predictor, and Clifford’s public Intelligence API.
+- `src/orbit/optimizer`: session and project scheduler.
+- `src/orbit/shared/schemas.py`: common task and session types.
+- Root `main.py` and `service.py`: local HTTP API, SQLite and orchestration.
+
+The app injects the matching MiniLM bundle and fitted delay model into Intelligence. The scheduler calls the same delay model for candidate dates. Clifford’s candidate-model recalibration and promotion code is preserved but not part of the tested app flow; its separate stored artifacts are not automatically substituted for the MiniLM bundle. The README architecture diagram remains the proposed future structure.
 
 ## Connected flow
 
@@ -28,7 +40,7 @@ These are one-split dataset results, not proof of real-world accuracy. Dataset o
 
 ## Later Nomic deployment
 
-Original 768-feature pickle files remain unchanged under mark1/src/model_stash. The opt-in adapter uses the original prototype's NLTK English stopword preprocessing and the confirmed label map. Install requirements-legacy.txt and the English stopword corpus, prepare a verified local Nomic encoder, copy config/nomic.example.json with its real absolute path, then:
+Original 768-feature pickle files remain unchanged under src/orbit/intelligence/model_stash. The opt-in adapter uses the original prototype's NLTK English stopword preprocessing and the confirmed label map. Install requirements-legacy.txt and the English stopword corpus, prepare a verified local Nomic encoder, copy config/nomic.example.json with its real absolute path, then:
 
     python main.py --legacy-config /path/to/nomic.json
 
@@ -44,4 +56,6 @@ Tasks persist in data/tasks.sqlite. Sessions remain browser-local. No authentica
 
     python -m unittest discover -s tests -v
 
-Seven tests pass after MiniLM setup: persistence/validation, empty and overdue plans, capacity limits, owner isolation, deadlines/non-overlap, confirmed labels/bundle metadata, empty description rejection, and real MiniLM prediction through scheduling. MiniLM tests explicitly skip if setup has not been run. A run with skips is not full validation.
+Eight tests pass after MiniLM setup: persistence/validation, empty and overdue plans, capacity limits, owner isolation, deadlines/non-overlap, confirmed labels/bundle metadata, empty description rejection, and real MiniLM prediction through scheduling. MiniLM tests explicitly skip if setup has not been run. A run with skips is not full validation.
+
+Browser verification on 13 December 2026: created a temporary task, generated a preview showing MiniLM category/difficulty and predicted delay, applied the proposed session to the weekly calendar, then removed the test task. The UI and API ran from the restructured source tree on port 8767.

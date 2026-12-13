@@ -11,7 +11,7 @@ from sklearn.preprocessing import StandardScaler
 from sklearn.model_selection import train_test_split
 from sklearn.metrics import accuracy_score,mean_absolute_error
 
-ROOT=Path(__file__).resolve().parents[3]
+ROOT=Path(__file__).resolve().parents[4]
 MODEL_ID='sentence-transformers/all-MiniLM-L6-v2'
 LABELS={0:'Meeting',1:'Reading',2:'Study',3:'Work'}
 BUNDLE=ROOT/'data/models/minilm'
@@ -27,13 +27,13 @@ def embedder_fingerprint(path):
 def load_embedder():
     from sentence_transformers import SentenceTransformer
     if not (EMBEDDER/'config.json').exists():
-        raise ValueError('MiniLM is not installed. Run python -m mark1.setup_minilm first.')
+        raise ValueError('MiniLM is not installed. Run python setup_minilm.py first.')
     model=SentenceTransformer(str(EMBEDDER),local_files_only=True,trust_remote_code=False,device='cpu')
-    if model.get_sentence_embedding_dimension()!=384: raise ValueError('MiniLM must produce 384 features')
+    if model.get_embedding_dimension()!=384: raise ValueError('MiniLM must produce 384 features')
     return model
 
-def train():
-    source=ROOT/'mark1/dataset_sample/chimera.csv'
+def train(source=None):
+    source=Path(source) if source else ROOT/'src/orbit/dataset_sample/chimera.csv'
     raw=pd.read_csv(source).dropna(subset=['Description','TaskType','Difficulty'])
     raw['Description']=raw.Description.astype(str).str.strip()
     raw['key']=raw.Description.str.lower().str.replace(r'\s+',' ',regex=True)
@@ -62,7 +62,7 @@ def train():
 
 class MiniLMTextModels:
     def __init__(self):
-        if not (BUNDLE/'manifest.json').exists(): raise ValueError('MiniLM models missing. Run python -m mark1.setup_minilm')
+        if not (BUNDLE/'manifest.json').exists(): raise ValueError('MiniLM models missing. Run python setup_minilm.py')
         self.manifest=json.loads((BUNDLE/'manifest.json').read_text())
         m=self.manifest
         if m['embedding_dimensions']!=384 or m['sklearn_version']!=sklearn.__version__ or m['task_labels']!={str(k):v for k,v in LABELS.items()}: raise ValueError('MiniLM model configuration mismatch; rebuild the model set')

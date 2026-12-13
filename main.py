@@ -5,7 +5,7 @@ import argparse,json,threading
 from service import Service, ROOT
 
 class Handler(SimpleHTTPRequestHandler):
-    def __init__(self,*a,**kw): super().__init__(*a,directory=str(ROOT/'mark3'),**kw)
+    def __init__(self,*a,**kw): super().__init__(*a,directory=str(ROOT/'src/orbit/app'),**kw)
     def send_json(self,data,status=200):
         body=json.dumps(data,allow_nan=False).encode();self.send_response(status)
         self.send_header('Content-Type','application/json');self.send_header('Content-Length',str(len(body)))

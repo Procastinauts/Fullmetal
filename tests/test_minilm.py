@@ -1,11 +1,11 @@
-"""Real MiniLM integration tests; requires python -m mark1.setup_minilm."""
+"""Real MiniLM integration tests; requires python setup_minilm.py."""
 import tempfile,unittest,json
 from datetime import date,timedelta
 from pathlib import Path
 from service import Service
-from mark1.src.predictors.minilm import BUNDLE,LABELS
+from orbit.intelligence.predictors.minilm import BUNDLE,LABELS
 
-@unittest.skipUnless((BUNDLE/'manifest.json').exists(),'Run python -m mark1.setup_minilm first')
+@unittest.skipUnless((BUNDLE/'manifest.json').exists(),'Run python setup_minilm.py first')
 class MiniLMIntegration(unittest.TestCase):
  @classmethod
  def setUpClass(cls):
@@ -27,6 +27,18 @@ class MiniLMIntegration(unittest.TestCase):
   self.assertIn(p['taskType'],LABELS.values());self.assertTrue(1<=p['difficulty']<=10)
   self.assertTrue(all(s['taskId']==t['id'] for s in result['sessions']))
   json.dumps(result,allow_nan=False)
+ def test_public_intelligence_delay_uses_known_categories(self):
+  import math
+  from orbit.shared.schemas import Task
+  from orbit.intelligence.service import Attributes, Intelligence
+  task=Task(name='Read a research paper',est_mins=60,deadline=date.today()+timedelta(days=2),start=date.today(),sleep=7)
+  for code,name in LABELS.items():
+   result=self.service.intelligence.predict(task,Attributes(code,4))
+   self.assertTrue(math.isfinite(result.minutes))
+   self.assertGreaterEqual(result.minutes,5)
+   self.assertEqual(Intelligence._category_code(name),code)
+   self.assertEqual(Intelligence._category_code(code),code)
+  with self.assertRaises(ValueError):Intelligence._category_code(9)
  def test_empty_description_rejected(self):
   with self.assertRaises(ValueError):self.service.text.predict('   ')
 if __name__=='__main__':unittest.main()

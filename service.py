@@ -1,15 +1,17 @@
 """Task storage and Mark 1 → Mark 2 orchestration. No network calls on import."""
 from pathlib import Path
+import sys
+sys.path.insert(0,str(Path(__file__).resolve().parent/"src"))
 from datetime import date, timedelta, datetime
 import json
 import sqlite3
 from contextlib import contextmanager
 import math
 import pandas as pd
-from mark1.src.predictors.delay import ProcrastinationModel
-from mark1.src.predictors.text import TextModels
-from mark2.src.schedule import Project, schedule_projects
-from shared.types import Task
+from orbit.intelligence.predictors.delay import ProcrastinationModel
+from orbit.intelligence.predictors.text import TextModels
+from orbit.optimizer.schedule import Project, schedule_projects
+from orbit.shared.schemas import Task
 
 ROOT=Path(__file__).resolve().parent
 CONTEXT={'Normal':'Normal Routine','Project':'Exam/Project Crunch','Holiday':'Holiday/Vacation'}
@@ -29,14 +31,17 @@ class Service:
             with db: yield db
         finally: db.close()
     def train(self, legacy_config=None, text_model="minilm"):
-        data=pd.read_csv(ROOT/'mark1/dataset_sample/chimera.csv')
+        dataset=ROOT/'src/orbit/dataset_sample/chimera.csv'
+        if not dataset.is_file():
+            raise ValueError('Dataset missing. Run python setup_minilm.py --dataset /path/to/chimera.csv first.')
+        data=pd.read_csv(dataset)
         self.model=ProcrastinationModel().fit(data)
         if legacy_config:
-            from mark1.src.predictors.legacy import LegacyTextModels
+            from orbit.intelligence.predictors.legacy import LegacyTextModels
             self.text=LegacyTextModels(legacy_config)
             self.text_source='Original saved text models (experimental)'
         elif text_model=='minilm':
-            from mark1.src.predictors.minilm import MiniLMTextModels
+            from orbit.intelligence.predictors.minilm import MiniLMTextModels
             self.text=MiniLMTextModels()
             self.text_source='MiniLM (experimental)'
         elif text_model=='baseline':
@@ -44,6 +49,8 @@ class Service:
             self.text_source='Text baseline (unvalidated)'
         else:
             raise ValueError('Unknown text model')
+        from orbit.intelligence.service import Intelligence
+        self.intelligence=Intelligence(text_model=self.text,delay_model=self.model)
     def list_tasks(self):
         with self.connect() as db:
             return [json.loads(row[0]) for row in db.execute('SELECT record FROM tasks ORDER BY id')]
@@ -84,7 +91,10 @@ class Service:
                 if due<today:
                     unplaced.append({'taskId':t['id'],'description':t['description'],'reason':'Deadline is before planning start'});continue
                 if (due-today).days>90: raise ValueError('Choose deadlines within 90 days of planning start')
-                typ,diff=self.text.predict(t['description'])
+                raw_task=Task(name=t['description'],desc=t['description'],urg=t['urgency'],sleep=t['sleepHours'],est_mins=int(t['duration']),deadline=due,start=today,status=CONTEXT[t['lifeContext']])
+                attrs=self.intelligence.suggest(raw_task)
+                from orbit.intelligence.service import TASK_LABELS
+                typ,diff=TASK_LABELS[attrs.task_type],int(attrs.difficulty)
                 predictions.append({'taskId':t['id'],'taskType':typ,'difficulty':diff,'source':self.text_source})
                 if t['duration']<=240:
                     loose.append(Task(t['description'],typ,diff,int(t['duration']),due,start=today,task_id=t['id']))

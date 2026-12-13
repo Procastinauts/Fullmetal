@@ -54,8 +54,8 @@ REF_DAYS_TO_DEADLINE = 3
 
 
 # ------------------------------------------------------------------- model
-from mark1.src.predictors.delay import ProcrastinationModel
-from shared.types import Task, Chunk
+from orbit.intelligence.predictors.delay import ProcrastinationModel
+from orbit.shared.schemas import Task, Chunk
 
 def split(task: Task):
     n = int(np.ceil(task.est_mins / MAX_CHUNK))
