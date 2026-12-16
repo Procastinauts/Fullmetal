@@ -1,0 +1,4 @@
+pywebview>=5          # native window (Windows: WebView2; macOS: WebKit; Linux: also needs GTK or Qt, see README)
+platformdirs          # per-user data folder
+# only for building an installer:
+pyinstaller
