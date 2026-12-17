@@ -95,3 +95,10 @@ def test_http_routes_and_no_exposed_database(service):
         with pytest.raises(HTTPError):call('/api/setup',{})
         with pytest.raises(HTTPError):urlopen(root+'/data/tasks.sqlite')
     finally:server.shutdown();server.server_close()
+
+@pytest.mark.parametrize('duration',[241,333,599])
+def test_project_rounding_credits_exact_original_effort(service,duration):
+    service.save(task(duration=duration,days=30))
+    result=service.plan({'start':(date.today()+timedelta(days=1)).isoformat(),'dailyMinutes':720})
+    assert not result['unplaced']
+    assert sum(s['progressMinutes'] for s in result['sessions'])==pytest.approx(duration)

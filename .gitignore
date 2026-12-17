@@ -9,3 +9,8 @@ src/orbit/dataset_sample
 *.candidate
 *.bak
 *.tmp
+.buildenv/
+dist/
+build-wheels/
+build-python.zip
+build-requirements.txt

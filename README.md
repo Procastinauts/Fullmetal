@@ -97,3 +97,7 @@ python tests/browser_smoke.py --embedding data/embedding
 ```
 
 This check copies the embedding into an isolated temporary directory, initializes fresh models through the setup UI, exercises the complete flow, then removes its test records. It never uses your actual task database. `--browser /path/to/chromium` can select an existing compatible executable. Original browser-only calendars are not automatically imported into the new SQLite calendar; old task records without attributes must be reviewed before scheduling.
+
+## Double-click Windows edition
+
+A portable edition is built by **Build Windows application** in GitHub Actions. A successful build publishes `Orbit-Windows.zip` under this repository's Releases. Extract the whole ZIP, then open **Orbit.exe**. Keep the small Orbit window running while you use the browser dashboard; close it to stop Orbit. There is no Python or VS Code installation and normal use is offline. Records are saved under your Windows Local AppData directory, separately from the downloaded app. See packaging/README.md for build details. Do not assume an executable is available until the Windows workflow has completed successfully.

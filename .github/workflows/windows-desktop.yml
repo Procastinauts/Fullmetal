@@ -1,0 +1,47 @@
+name: Build Windows application
+on:
+  push:
+    branches: [kabilan]
+    paths:
+      - 'packaging/**'
+      - '.github/workflows/windows-desktop.yml'
+      - 'main.py'
+      - 'src/orbit/**'
+      - 'requirements*.txt'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12.10'
+      - name: Create clean build environment
+        shell: pwsh
+        run: |
+          python -m venv .buildenv
+          .\.buildenv\Scripts\python.exe -m pip install --upgrade pip
+          .\.buildenv\Scripts\python.exe -m pip install torch --index-url https://download.pytorch.org/whl/cpu
+          .\.buildenv\Scripts\python.exe -m pip install -r requirements.txt
+      - name: Build portable runtime and run native Windows smoke test
+        shell: pwsh
+        run: .\.buildenv\Scripts\python.exe packaging/build_windows.py
+      - name: Run regression tests
+        shell: pwsh
+        run: |
+          .\.buildenv\Scripts\python.exe -m pip install pytest
+          .\.buildenv\Scripts\python.exe -m pytest -q
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Orbit-Windows
+          path: dist/Orbit-Windows.zip
+      - name: Publish downloadable Windows application
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "orbit-windows-${{ github.run_number }}" dist/Orbit-Windows.zip --target "${{ github.sha }}" --title "Orbit for Windows" --notes "Portable Windows application. Extract the ZIP and double-click Orbit.exe. Includes the Python runtime and model resources; no VS Code or terminal setup. Predictions are experimental." --latest

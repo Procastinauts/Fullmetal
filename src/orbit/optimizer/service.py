@@ -204,10 +204,12 @@ class Service:
             days=[today+timedelta(days=i) for i in range((end-today).days+1)]
             _,plan,missing=schedule_projects(self.svc.delay_model,prefs['profile'],projects,today,loose,
                 sleep={d:sleep for d in days},context={d:CONTEXT[context] for d in days},daily_minutes=capacity,day_start=start_time)
+            project_effort = {p.task_id: (p.total_est_mins, round(p.total_est_mins * 1.25)) for p in projects}
             for row in plan.to_dict('records'):
+                raw, inflated = project_effort.get(row['Task_ID'], (1, 1))
                 sessions.append({'id':uuid.uuid4().hex,'taskId':row['Task_ID'],'owner':owner,'date':row['Date'].isoformat(),
                     'start':row['Start_By'],'duration':row['Focus_Mins'],'blockMinutes':row['Block_Mins'],
-                    'estimatedMinutes':row['Est_Mins'],'progressMinutes':row['Est_Mins']/(1.25 if row['Project'] else 1),
+                    'estimatedMinutes':row['Est_Mins'],'progressMinutes':row['Est_Mins'] * raw / inflated,
                     'expectedDelay':row['Expected_Delay_Mins'],'part':row['Task'],'note':row['Note'],'project':row['Project'],
                     'profile':prefs['profile'],'sleepHours':sleep,'lifeContext':CONTEXT[context],'state':'pending'})
             for c in missing: unplaced.append({'taskId':c.task.task_id,'description':c.task.name,
