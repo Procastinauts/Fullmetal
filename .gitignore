@@ -5,3 +5,7 @@ data/
 .DS_Store
 src/orbit/intelligence/local_model
 src/orbit/dataset_sample
+.pytest_cache/
+*.candidate
+*.bak
+*.tmp

@@ -14,3 +14,5 @@
 
 #page-description:empty{display:none}.overview-hero h2{margin-bottom:22px}.overview-hero{min-height:190px}
 #plan-preview{max-height:300px;overflow:auto}.preview-session{white-space:pre-line;padding:12px;border-left:3px solid #9573df;background:#f5f1ff;font-size:12px;line-height:1.7;border-radius:6px}#plan-missing{white-space:pre-line;color:#9b523e;font-size:12px}#plan-error{color:#a33e53;font-size:13px}#plan-summary{font-size:13px}
+/* Setup, onboarding and model-review additions reuse the existing visual system. */
+.setup-panel{margin:20px 0;padding:24px;background:#eeebfb;border:1px solid #d8d1f1;border-radius:14px}.setup-panel pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:250px;overflow:auto}#attribute-status,#model-status,#settings-error{white-space:pre-wrap}#models-dialog,#settings-dialog{max-width:640px;width:calc(100% - 32px)}.candidate-report{border:1px solid #dedeea;padding:16px;margin:14px 0;border-radius:12px}#model-reports p{overflow-wrap:anywhere}header{gap:10px;flex-wrap:wrap}#session-dialog .primary{margin:8px 4px}#actual-time{margin-bottom:12px}

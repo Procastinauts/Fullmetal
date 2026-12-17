@@ -20,20 +20,9 @@ function demoTasks(){return [
   ['Review dataset columns','jenya',1,60,'done']
 ].map((t,i)=>({id:`demo-${i}`,description:t[0],owner:t[1],due:dateOffset(t[2]),duration:t[3],status:t[4],demo:true}));}
 let tasks=[];
-try {
- const saved=localStorage.getItem(KEY);
- if(saved!==null){const parsed=JSON.parse(saved);if(!Array.isArray(parsed))throw Error('Invalid saved data');tasks=parsed.filter(t=>t&&typeof t.id==='string'&&typeof t.description==='string'&&members.some(m=>m.id===t.owner)&&Object.hasOwn(statuses,t.status)&&/^\d{4}-\d{2}-\d{2}$/.test(t.due)&&Number.isFinite(t.duration)&&t.duration>0);}
- else {
-  tasks=demoTasks();
-  // Preserve entries made in the previous personal prototype.
-  const old=JSON.parse(localStorage.getItem('procrasti-not-ui-v1')||'[]');
-  if(Array.isArray(old))old.forEach(t=>{if(t&&typeof t.description==='string'&&Number.isFinite(t.duration)&&/^\d{4}-\d{2}-\d{2}$/.test(t.due))tasks.push({...t,owner:'preethi',status:t.done?'done':'todo',demo:t.description.startsWith('Demo:')});});
-  localStorage.setItem(KEY,JSON.stringify(tasks));
- }
-}catch{$('status').textContent='Saved data could not be loaded. This session starts empty.';}
 function el(tag,cls,text){const e=document.createElement(tag);e.className=cls;if(text!==undefined)e.textContent=text;return e;}
-function save(){try{localStorage.setItem(KEY,JSON.stringify(tasks));}catch{$('status').textContent='Unable to save in this browser. Export tasks before closing.';}}
-function hours(items){return `${Number((items.filter(t=>t.status!=='done').reduce((n,t)=>n+t.duration,0)/60).toFixed(1))}h`;}
+function save(){} // SQLite is authoritative; API calls persist changes.
+function hours(items){return `${Number((items.filter(t=>t.status!=='done').reduce((n,t)=>n+(t.remainingMinutes??t.duration),0)/60).toFixed(1))}h`;}
 function avatar(m){return el('span',`avatar ${m.color}`,m.initial);}
 for(const m of members){for(const id of ['owner','member-filter']){const o=document.createElement('option');o.value=m.id;o.textContent=m.name;$(id).append(o);}}
 function render(){
@@ -60,7 +49,7 @@ function render(){
  document.querySelectorAll('[data-filter]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.filter===statusFilter)));
  if(view==='calendar'&&typeof drawCalendar==='function')drawCalendar();
 }
-function openTask(task){$('task-form').reset();$('form-error').textContent='';$('dialog-title').textContent=task?'Task details':'Add task';$('task-id').value=task?.id||'';$('description').value=task?.description||'';$('owner').value=task?.owner||(view==='my'?'preethi':memberFilter==='all'?'preethi':memberFilter);$('task-status').value=task?.status||'todo';$('due').value=task?.due||dateOffset(1);const total=task?.duration||60;$('duration-hours').value=Math.floor(total/60);$('duration-minutes').value=total%60;$('life-context').value=task?.lifeContext||'';$('sleep-hours').value=task?.sleepHours??'';$('urgency').value=task?.urgency??'';$('stress').value=task?.stress??'';updateDueDay();$('delete-task').hidden=!task;$('task-dialog').showModal();}
+function openTask(task){$('task-form').reset();$('form-error').textContent='';$('dialog-title').textContent=task?'Task details':'Add task';$('task-id').value=task?.id||'';$('description').value=task?.description||'';$('owner').value=task?.owner||(view==='my'?'preethi':memberFilter==='all'?'preethi':memberFilter);$('task-status').value=task?.status||'todo';$('due').value=task?.due||dateOffset(1);const total=task?.duration||60;$('duration-hours').value=Math.floor(total/60);$('duration-minutes').value=total%60;$('life-context').value=task?.lifeContext||'';$('sleep-hours').value=task?.sleepHours??'';$('urgency').value=task?.urgency??'';$('stress').value=task?.stress??'';$('task-type').value=task?.taskType||'';$('task-difficulty').value=task?.difficulty??5;$('attribute-status').textContent='Review or correct the suggestions before saving.';updateDueDay();$('delete-task').hidden=!task;$('task-dialog').showModal();}
 $('add-task').onclick=()=>openTask();$('close-dialog').onclick=()=>$('task-dialog').close();
 $('task-form').onsubmit=async e=>{
  e.preventDefault();
@@ -70,13 +59,15 @@ $('task-form').onsubmit=async e=>{
  if(!due||!Number.isInteger(h)||!Number.isInteger(minutes)||h<0||minutes<0||minutes>59||duration<1||duration>1440){$('form-error').textContent='Choose a due date and a work estimate between 1 minute and 24 hours.';return;}
  if(!['Project','Holiday','Normal'].includes(lifeContext)||$('sleep-hours').value===''||sleepHours<0||sleepHours>24||!Number.isInteger(urgency)||urgency<1||urgency>10||(stress!==null&&(!Number.isInteger(stress)||stress<1||stress>10))){$('form-error').textContent='Complete the context, sleep and urgency fields.';return;}
  const id=$('task-id').value, existing=tasks.find(t=>t.id===id);
- const values={description,duration,due,owner:$('owner').value,status:$('task-status').value,lifeContext,sleepHours,urgency,stress,dueDay:weekday(due)};
+ const taskType=$('task-type').value,difficulty=Number($('task-difficulty').value);
+ if(!taskType||difficulty<1||difficulty>10){$('form-error').textContent='Suggest or select a task type and difficulty.';return;}
+ const values={taskType,difficulty,description,duration,due,owner:$('owner').value,status:$('task-status').value,lifeContext,sleepHours,urgency,stress,dueDay:weekday(due)};
  const record={id:existing?.id||crypto.randomUUID(),...values,demo:false};
- try{await api('/api/tasks',record);}catch(error){$('form-error').textContent=error.message;return;}
+ try{Object.assign(record,await api('/api/tasks',record));}catch(error){$('form-error').textContent=error.message;return;}
  if(existing)Object.assign(existing,record);else tasks.push(record);
- $('status').textContent=existing?'Task updated.':'Task added.';save();render();$('task-dialog').close();
+ $('status').textContent=existing?'Task updated.':'Task added.';save();await refreshOrbit();$('task-dialog').close();
 };
-$('delete-task').onclick=async()=>{const id=$('task-id').value;try{await api('/api/delete',{id});}catch(error){$('form-error').textContent=error.message;return;}tasks=tasks.filter(t=>t.id!==id);window.removeTaskSessions?.(id);save();render();$('task-dialog').close();$('status').textContent='Task deleted.';};
+$('delete-task').onclick=async()=>{const id=$('task-id').value;try{await api('/api/delete',{id});}catch(error){$('form-error').textContent=error.message;return;}tasks=tasks.filter(t=>t.id!==id);window.removeTaskSessions?.(id);save();await refreshOrbit();$('task-dialog').close();$('status').textContent='Task deleted.';};
 $('team-view').onclick=()=>{view='team';memberFilter='all';$('member-filter').value='all';statusFilter='all';$('search').value='';render();};
 $('my-view').onclick=()=>{view='my';statusFilter='all';$('search').value='';render();};
 $('member-filter').onchange=()=>{memberFilter=$('member-filter').value;render();};$('search').oninput=render;

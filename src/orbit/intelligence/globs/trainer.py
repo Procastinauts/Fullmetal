@@ -144,7 +144,7 @@ def search(index, old_df, new_df=None, embedding_model=None) -> Report:
 
     spec = SPECS[index]
     df = _load_csvs(old_df, new_df)
-    df = df.drop_duplicates(subset=["Description"]).dropna(subset=["Description", spec.target])
+    df = df.drop_duplicates(subset=["Description"], keep="last").dropna(subset=["Description", spec.target])
     if len(df) < 15:
         raise ValueError('At least 15 distinct labelled descriptions are required')
     X, y = _embed(df, embedding_model), df[spec.target].to_numpy()

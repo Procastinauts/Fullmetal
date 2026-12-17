@@ -1,39 +1,97 @@
-import tempfile,unittest
-from datetime import date,timedelta
+from datetime import date,datetime,timedelta,timezone
 from pathlib import Path
-from service import Service
-class IntegrationTests(unittest.TestCase):
- @classmethod
- def setUpClass(cls):
-  cls.tmp=tempfile.TemporaryDirectory();cls.s=Service(Path(cls.tmp.name)/'tasks.db');cls.s.train()
- @classmethod
- def tearDownClass(cls): cls.tmp.cleanup()
- def setUp(self):
-  for t in self.s.list_tasks(): self.s.delete(t['id'])
- def task(self,id='one',duration=90,days=5,owner='preethi'):
-  return dict(id=id,description='Prepare the project report and review results',owner=owner,status='todo',due=(date.today()+timedelta(days=days)).isoformat(),duration=duration,sleepHours=7,urgency=5,lifeContext='Normal',stress=None)
- def test_end_to_end_and_no_overlap(self):
-  for t in [self.task(),self.task('two',450),self.task('three',90,owner='clifford')]: self.s.save(t)
-  result=self.s.plan({'start':(date.today()+timedelta(days=1)).isoformat()});self.assertTrue(result['sessions']);self.assertEqual(len(result['predictions']),3)
-  self.assertTrue(all(1<=p['difficulty']<=10 for p in result['predictions']))
-  for s in result['sessions']:
-   task=next(t for t in self.s.list_tasks() if t['id']==s['taskId'])
-   self.assertLessEqual(s['date'],task['due']);self.assertGreater(s['duration'],0)
-  grouped={}
-  for s in result['sessions']: grouped.setdefault((s['owner'],s['date']),[]).append(s)
-  for values in grouped.values():
-   end=0
-   for s in sorted(values,key=lambda s:s['start']):
-    h,m=map(int,s['start'].split(':'));start=h*60+m;self.assertGreaterEqual(start,end);end=start+s['duration']
-   self.assertLessEqual(end,9*60+240)
- def test_empty_and_past_deadline(self):
-  self.assertEqual(self.s.plan({'start':(date.today()+timedelta(days=1)).isoformat()})['sessions'],[])
-  self.s.save(self.task(days=-1));result=self.s.plan({'start':(date.today()+timedelta(days=1)).isoformat()});self.assertEqual(len(result['unplaced']),1);self.assertEqual(result['sessions'],[])
- def test_capacity_and_owner(self):
-  self.s.save(self.task(duration=240));self.s.save(self.task('other',owner='clifford'))
-  result=self.s.plan({'start':(date.today()+timedelta(days=1)).isoformat(),'dailyMinutes':30,'owner':'preethi'});self.assertTrue(result['unplaced']);self.assertFalse(result['sessions'])
- def test_validation_and_persistence(self):
-  with self.assertRaises(ValueError):self.s.save(self.task(duration=1441))
-  self.s.save(self.task());self.assertEqual(len(Service(self.s.db_path).list_tasks()),1)
-  with self.assertRaises(ValueError):self.s.plan({'dayStart':'23:00','dailyMinutes':240})
-if __name__=='__main__':unittest.main()
+import json
+import threading
+from urllib.request import Request,urlopen
+from urllib.error import HTTPError
+import pytest
+from optimizer.service import Service
+from main import create_server
+
+@pytest.fixture
+def service(tmp_path,intelligence):
+    s=Service(tmp_path/'tasks.sqlite',intelligence=intelligence)
+    for owner in ('preethi','clifford'):s.save_settings({'owner':owner,'profile':'Student'})
+    return s
+
+def task(key='one',duration=90,owner='preethi',days=5):
+    return dict(id=key,description='Prepare the project report and review findings',owner=owner,status='todo',
+        due=(date.today()+timedelta(days=days)).isoformat(),duration=duration,sleepHours=7,urgency=5,lifeContext='Normal',stress=None,
+        taskType='Work',difficulty=5)
+
+def test_save_schedule_persist_and_stale_preview(service):
+    for t in (task(),task('two',450),task('three',owner='clifford')):service.save(t)
+    r=service.plan({'start':(date.today()+timedelta(days=1)).isoformat()})
+    assert r['sessions'] and len(r['predictions'])==3
+    service.apply_plan({'proposalId':r['proposalId']})
+    assert Service(service.db_path,service.svc).list_sessions()==service.list_sessions()
+    for owner in ('preethi','clifford'):
+        values=[s for s in service.list_sessions() if s['owner']==owner]
+        by_day={}
+        for s in values:
+            t=service._get('tasks',s['taskId']);assert s['date']<=t['due']
+            by_day.setdefault(s['date'],[]).append(s)
+        for sessions in by_day.values():
+            end=0
+            for s in sorted(sessions,key=lambda x:x['start']):
+                start=service._clock(s['start']);assert start>=end;end=start+s['blockMinutes']
+            assert end<=9*60+240
+    r=service.plan({'start':(date.today()+timedelta(days=1)).isoformat()})
+    service.save(task('four'))
+    with pytest.raises(ValueError,match='changed'):service.apply_plan({'proposalId':r['proposalId']})
+
+def test_tracking_recalibrate_explicit_approval(service):
+    service.save(task())
+    s=service.save_session({'taskId':'one','date':date.today().isoformat(),'start':'00:00','duration':45})
+    now=datetime.now(timezone.utc)
+    service.start_session({'id':s['id'],'actualStart':(now-timedelta(minutes=20)).isoformat()})
+    service.finish_session({'id':s['id'],'actualFinish':(now-timedelta(minutes=1)).isoformat()})
+    assert len(service.list_tracking())==1
+    assert service.list_tasks()[0]['remainingMinutes']==45
+    assert service.list_tasks()[0]['status']=='progress'
+    with pytest.raises(ValueError):service.finish_session({'id':s['id']})
+    r=service.recalibrate({'index':'procrastination'})
+    assert len(service.reports())==1
+    with pytest.raises(ValueError,match='Explicit'):service.approve({'id':r['id']})
+    assert service.approve({'id':r['id'],'confirm':True,'allowWorse':True})['approved']
+    assert not service.reports()
+
+def test_empty_overdue_capacity_owner_and_validation(service):
+    tomorrow=(date.today()+timedelta(days=1)).isoformat()
+    assert not service.plan({'start':tomorrow})['sessions']
+    service.save(task(days=-1));assert service.plan({'start':tomorrow})['unplaced']
+    with pytest.raises(ValueError):service.save(task(duration=1441))
+    service.save(task('valid',240));service.save(task('other',owner='clifford'))
+    result=service.plan({'start':tomorrow,'dailyMinutes':30,'owner':'preethi'})
+    assert result['unplaced'] and not result['sessions']
+    with pytest.raises(ValueError):service.plan({'dayStart':'23:00','dailyMinutes':240})
+    with pytest.raises(ValueError):service.save_settings({'owner':'preethi','profile':'Invalid'})
+    service.save(task('unknown-owner',owner='jenya'))
+    with pytest.raises(ValueError,match='profile'):service.plan({'start':tomorrow})
+
+def test_manual_overlap_started_edit_and_actual_validation(service):
+    service.save(task())
+    s=service.save_session({'taskId':'one','date':date.today().isoformat(),'start':'00:00','duration':45})
+    with pytest.raises(ValueError,match='overlap'):service.save_session({'taskId':'one','date':s['date'],'start':'00:10','duration':30})
+    with pytest.raises(ValueError,match='future'):service.start_session({'id':s['id'],'actualStart':(datetime.now(timezone.utc)+timedelta(days=1)).isoformat()})
+    service.start_session({'id':s['id'],'actualStart':(datetime.now(timezone.utc)-timedelta(minutes=5)).isoformat()})
+    with pytest.raises(ValueError,match='running'):service.save(task())
+    with pytest.raises(ValueError,match='running'):service.delete('one')
+
+def test_http_routes_and_no_exposed_database(service):
+    server=create_server(0,service=service,offline=True)
+    thread=threading.Thread(target=server.serve_forever,daemon=True);thread.start()
+    root=f'http://127.0.0.1:{server.server_port}'
+    def call(path,body=None):
+        req=Request(root+path,data=None if body is None else json.dumps(body).encode(),headers={'Content-Type':'application/json'})
+        with urlopen(req) as r:return json.load(r)
+    try:
+        assert call('/api/health')['ready']
+        assert b'Weekly planner' in urlopen(root).read()
+        call('/api/tasks',task())
+        assert len(call('/api/tasks'))==1
+        r=call('/api/plan',{'start':(date.today()+timedelta(days=1)).isoformat()})
+        assert call('/api/plan/apply',{'proposalId':r['proposalId']})
+        with pytest.raises(HTTPError):call('/api/setup',{})
+        with pytest.raises(HTTPError):urlopen(root+'/data/tasks.sqlite')
+    finally:server.shutdown();server.server_close()
