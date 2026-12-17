@@ -8,6 +8,8 @@ from __future__ import annotations
 import pickle
 import shutil
 import warnings
+import hashlib
+import uuid
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -20,10 +22,9 @@ from sklearn.model_selection import train_test_split
 from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
 
-from predictors.delay import ProcrastinationModel   # adjust if delay.py lives elsewhere
+from intelligence.predictors.delay import ProcrastinationModel
+from paths import MODEL_STASH, EMBEDDER_NAME
 
-MAIN_DIR = Path(__file__).resolve().parent.parent
-MODEL_STASH = MAIN_DIR / "model_stash"
 SCHEMA = 2   # bump when the artifact format changes; old files are refused, not misread
 
 
@@ -57,7 +58,9 @@ def artifact_path(index: str) -> Path:
 def save_artifact(model, path: Path) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     blob = {"schema": SCHEMA, "sklearn": sklearn.__version__, "model": model}
-    path.write_bytes(pickle.dumps(blob, protocol=pickle.HIGHEST_PROTOCOL))
+    temp = path.with_name(path.name + '.tmp')
+    temp.write_bytes(pickle.dumps(blob, protocol=pickle.HIGHEST_PROTOCOL))
+    temp.replace(path)
 
 
 def load_artifact(path: Path):
@@ -70,8 +73,8 @@ def load_artifact(path: Path):
         raise RuntimeError(f"{path.name} is a legacy artifact (bare model/scaler). "
                            "Rebuild it with recalibrate() + approve().")
     if blob["sklearn"] != sklearn.__version__:
-        warnings.warn(f"{path.name} was saved with scikit-learn {blob['sklearn']}, "
-                      f"running {sklearn.__version__}; retrain if results look off.")
+        raise RuntimeError(f"{path.name} needs scikit-learn {blob['sklearn']}; "
+                           f"running {sklearn.__version__}. Rebuild with this environment.")
     return blob["model"]
 
 
@@ -84,6 +87,9 @@ class Report:
     mae: float | None
     n_rows: int
     candidate: Path
+    digest: str = ""
+    live_digest: str | None = None
+    note: str = ""
 
     @property
     def better(self) -> bool:
@@ -96,7 +102,7 @@ class Report:
         s += f" on {self.n_rows} rows"
         if self.old_score is None:
             return s + " (no live model yet)"
-        verdict = "better, safe to approve" if self.better else "WORSE, keep the live model"
+        verdict = "higher score; review before approval" if self.better else "WORSE, keep the live model"
         return s + f" vs live {self.old_score:.2f} -> {verdict}"
 
 
@@ -120,9 +126,11 @@ def _score(kind, model, X, y):
 
 def _stage(index, model, metric, new_score, old_score, mae, n_rows) -> Report:
     live = artifact_path(index)
-    candidate = live.with_name(live.name + ".candidate")
+    candidate = live.with_name(live.name + f".{uuid.uuid4().hex}.candidate")
     save_artifact(model, candidate)
-    return Report(index, metric, new_score, old_score, mae, n_rows, candidate)
+    return Report(index, metric, new_score, old_score, mae, n_rows, candidate,
+                  hashlib.sha256(candidate.read_bytes()).hexdigest(),
+                  hashlib.sha256(live.read_bytes()).hexdigest() if live.exists() else None)
 
 
 def search(index, old_df, new_df=None, embedding_model=None) -> Report:
@@ -137,8 +145,11 @@ def search(index, old_df, new_df=None, embedding_model=None) -> Report:
     spec = SPECS[index]
     df = _load_csvs(old_df, new_df)
     df = df.drop_duplicates(subset=["Description"]).dropna(subset=["Description", spec.target])
+    if len(df) < 15:
+        raise ValueError('At least 15 distinct labelled descriptions are required')
     X, y = _embed(df, embedding_model), df[spec.target].to_numpy()
-    X_tr, X_te, y_tr, y_te = train_test_split(X, y, test_size=0.2, random_state=42)
+    X_tr, X_te, y_tr, y_te = train_test_split(X, y, test_size=0.2, random_state=42,
+        stratify=y if spec.kind == 'classification' else None)
 
     # Score on held-out rows, and score the live model on the SAME rows.
     # (Caveat: the live model may have trained on some of them, which favours it slightly.)
@@ -148,6 +159,7 @@ def search(index, old_df, new_df=None, embedding_model=None) -> Report:
     old_score = _score(spec.kind, live, X_te, y_te)[0] if live is not None else None
 
     final = make_pipeline(StandardScaler(), spec.make()).fit(X, y)   # ship the one trained on everything
+    final.orbit_embedder = EMBEDDER_NAME
     metric = "accuracy" if spec.kind == "classification" else "R^2"
     return _stage(index, final, metric, new_score, old_score, mae, len(df))
 
@@ -165,6 +177,14 @@ def _search_procrastination(old_csv, new_csv) -> Report:
 def promote(report: Report) -> None:
     """Approval step: back up the live file, then swap the candidate in."""
     live = artifact_path(report.index)
+    if report.candidate.parent.resolve() != live.parent.resolve():
+        raise ValueError('Candidate is outside the approved model directory')
+    if hashlib.sha256(report.candidate.read_bytes()).hexdigest() != report.digest:
+        raise ValueError('Candidate changed; retrain and review again')
+    current = hashlib.sha256(live.read_bytes()).hexdigest() if live.exists() else None
+    if current != report.live_digest:
+        raise ValueError('Live model changed after evaluation; stage a fresh candidate')
+    load_artifact(report.candidate)  # validate before replacing live
     if live.exists():
         shutil.copy2(live, live.with_name(live.name + ".bak"))
     report.candidate.replace(live)

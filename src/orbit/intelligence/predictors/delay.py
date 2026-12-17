@@ -41,9 +41,17 @@ class ProcrastinationModel:
         return np.column_stack(cols)
 
     def fit(self, df: pd.DataFrame):
+        self.adj, self.adj_profiles = None, []
+        required = CAT + NUM + ['Procrastination_Mins','Actual_Duration_Mins']
+        missing = set(required) - set(df.columns)
+        if missing: raise ValueError(f'Missing training columns: {sorted(missing)}')
+        if df[required].isna().any().any(): raise ValueError('Training rows contain missing required values')
+        numeric = NUM + ['Procrastination_Mins','Actual_Duration_Mins']
+        if not np.isfinite(df[numeric].to_numpy(float)).all(): raise ValueError('Training rows contain non-finite numbers')
         df = df.reset_index(drop=True)
         proj = df["Project_ID"].fillna("").ne("") if "Project_ID" in df else pd.Series(False, index=df.index)
         base = df[~proj].reset_index(drop=True)
+        if len(base) < 10: raise ValueError('At least 10 non-project task records are required')
         X, y = base[CAT + NUM], base["Procrastination_Mins"].to_numpy()
 
         # Honest score: real short tasks, held-out participants.
@@ -56,8 +64,9 @@ class ProcrastinationModel:
         scores = []
         for tr, te in folds:
             m = clone(self.pipe).fit(X.iloc[tr], y[tr])
-            scores.append(r2_score(y[te], m.predict(X.iloc[te])))
-        self.cv_r2 = float(np.mean(scores))
+            if len(te) >= 2:
+                scores.append(r2_score(y[te], m.predict(X.iloc[te])))
+        self.cv_r2 = float(np.mean(scores)) if scores else 0.0
         self.pipe.fit(X, y)
 
         extra = base["Actual_Duration_Mins"] - base["Est_Duration_Mins"] - base["Procrastination_Mins"]

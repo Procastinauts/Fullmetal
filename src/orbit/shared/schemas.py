@@ -15,6 +15,10 @@ class Task:
     milestone: str = ""
     task_id: str = ""
     final_deadline: date = None   # real deadline, used for the model's Days_To_Deadline
+    task_type: str = ""
+    difficulty: float = 5
+    profile: str = "Student"
+    context: str = "Normal Routine"
 
 
 @dataclass

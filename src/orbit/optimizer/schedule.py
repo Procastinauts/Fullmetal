@@ -16,7 +16,7 @@ What is added for multi-week work
 Usage: python project_scheduler.py chimera_projects.csv
 """
 from collections import defaultdict
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import date, timedelta
 import math
 import sys
@@ -43,6 +43,9 @@ class Project:
     start: date
     deadline: date
     task_id: str = ""
+    desc: str = ""
+    urg: int = 5
+    sleep: float = 7
     milestones: list = None   # optional [(label, share_of_effort, due_date), ...]
 
 
@@ -76,10 +79,15 @@ def project_tasks(p: Project, today: date, done_mins: int = 0):
     last_work_day = max(start, p.deadline - timedelta(days=buffer_days))
     remaining = max(0, p.total_est_mins - done_mins) * ESTIMATE_INFLATION
     tasks = []
+    allocated, cumulative = 0, 0.0
     for label, share, ws, we in milestone_plan(p, start, last_work_day):
-        mins = round(remaining * share)
+        cumulative += share
+        target = round(remaining * cumulative)
+        mins = target - allocated
+        allocated = target
         if mins > 0:
-            tasks.append(Task(f"{p.name} - {label}", p.task_type, p.difficulty, mins,
+            tasks.append(Task(name=f"{p.name} - {label}", desc=p.desc or p.name, urg=p.urg, sleep=p.sleep,
+                              est_mins=mins, task_type=p.task_type, difficulty=p.difficulty,
                               deadline=we, start=ws, slip_until=p.deadline,
                               project=p.task_id or p.name, milestone=label, final_deadline=p.deadline, task_id=p.task_id))
     return tasks
@@ -111,13 +119,15 @@ def schedule_projects(model, profile, projects, today, loose_tasks=None, done=No
     sched = ProjectScheduler(model, profile, today, (last - today).days + 1, **kw)
     tasks = list(loose_tasks or [])
     for p in projects:
-        tasks += project_tasks(p, today, (done or {}).get(p.name, 0))
+        tasks += project_tasks(p, today, (done or {}).get(p.task_id or p.name, 0))
     plan, unplaced = sched.plan(tasks)
     return sched, plan, unplaced
 
 
 # ----------------------------------------------------------------- reports
 def weekly_summary(plan):
+    if plan.empty:
+        return pd.DataFrame()
     w = plan.assign(Week=pd.to_datetime(plan["Date"]).dt.to_period("W").dt.start_time.dt.date)
     return w.groupby("Week").agg(Sessions=("Task", "size"), Focus_Mins=("Focus_Mins", "sum"),
                                  Block_Mins=("Block_Mins", "sum"),
@@ -127,7 +137,9 @@ def weekly_summary(plan):
 def project_report(plan, projects):
     rows = []
     for p in projects:
-        s = plan[plan["Project"] == p.name]
+        if plan.empty:
+            continue
+        s = plan[plan["Project"] == (p.task_id or p.name)]
         if s.empty:
             continue
         last = max(s["Date"])
@@ -139,45 +151,13 @@ def project_report(plan, projects):
     return pd.DataFrame(rows)
 
 
-def take_input(data:pd.DataFrame,tasks:list,profile:str,today:date):
-    model = ProcrastinationModel().fit(data)
-    loose = tasks['loose']
-    projects= tasks['projects']
-    return schedule_projects(model,profile,projects,today,loose)
-# -------------------------------------------------------------------- demo
-# if __name__ == "__main__":
-#     data = pd.read_csv("chimera.csv")
-#     # model = ProcrastinationModel().fit(data)
-#     # print(f"Cross-validated R^2 (real short tasks): {model.cv_r2:.3f}")
-#     # prof = ["Chronic Procrastinator", "Student", "Disciplined"]
-#     # print("Learned deadline-distance factor on delay (project sessions only):")
-#     # print(pd.DataFrame({f"{n}d to deadline": model.deadline_factor(prof, [n] * 3) for n in (0, 3, 14, 28)},
-#     #                    index=prof).round(2).to_string(), "\n")
-
-#     # today = date.today()
-    # d = lambda n: today + timedelta(days=n)
-    # projects = [
-    #     Project("Thesis chapter", "Composing", 8, 900, today, d(27)),
-    #     Project("Group presentation", "Work", 6, 400, today, d(13),
-    #             milestones=[("Research", 0.4, d(6)), ("Slides", 0.4, d(10)), ("Rehearsal", 0.2, d(12))]),
-    # ]
-    # loose = [Task("Dentist admin + forms", "Work", 2, 45, d(3)),
-    #          Task("Weekly reading", "Reading", 4, 90, d(9))]
-
-    # pd.set_option("display.width", 220, "display.max_columns", 30)
-    # sched, plan, unplaced = schedule_projects(model, "Student", projects, today, loose)
-    # print(plan[["Date", "Day", "Start_By", "End", "Task", "Difficulty", "Focus_Mins",
-    #             "Expected_Delay_Mins", "Note"]].head(14).to_string(index=False), "\n   ...\n")
-    # print("Per week:\n", weekly_summary(plan).to_string(), "\n")
-    # print("Per project:\n", project_report(plan, projects).to_string(index=False), "\n")
-    # for c in unplaced:
-    #     print(f"Could not fit: {c.task.name} {c.part} (due {c.task.deadline})")
-
-    # # One week in: thesis is behind (only 100 of the planned minutes done) -> re-plan from today
-    # print("\n--- Replan after 7 days (Thesis: 100 min done, Presentation: 150 min done) ---")
-    # _, plan2, un2 = schedule_projects(model, "Student", projects, d(7),
-    #                                   done={"Thesis chapter": 100, "Group presentation": 150})
-    # print(weekly_summary(plan2).to_string())
-    # print(project_report(plan2, projects).to_string(index=False))
-    # for c in un2:
-    #     print(f"Could not fit: {c.task.name} {c.part} (due {c.task.deadline})")
+def take_input(svc, tasks, profile, today, **kw):
+    """Use already loaded Mark 1 models; do not fit a CSV during scheduling."""
+    loose = [svc.fill(t) for t in tasks.get('loose', [])]
+    projects = []
+    for p in tasks.get('projects', []):
+        task = svc.fill(Task(name=p.name, desc=p.desc or p.name, urg=p.urg,
+                            sleep=p.sleep, est_mins=p.total_est_mins, deadline=p.deadline,
+                            task_type=p.task_type, difficulty=p.difficulty))
+        projects.append(replace(p, task_type=task.task_type, difficulty=task.difficulty))
+    return schedule_projects(svc.delay_model, profile, projects, today, loose, **kw)

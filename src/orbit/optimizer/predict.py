@@ -58,6 +58,8 @@ from intelligence.predictors.delay import ProcrastinationModel
 from shared.schemas import Task, Chunk
 
 def split(task: Task):
+    if task.est_mins <= 0:
+        return []
     n = int(np.ceil(task.est_mins / MAX_CHUNK))
     sizes = [task.est_mins // n + (1 if i < task.est_mins % n else 0) for i in range(n)]
     return [Chunk(task, s, f"{i + 1}/{n}" if n > 1 else "") for i, s in enumerate(sizes)]
@@ -88,7 +90,7 @@ class AutoScheduler:
 
     def _capacity(self, d):
         sleep_factor = np.clip(1 - 0.08 * max(0, 7 - self._sleep(d)), 0.6, 1.0)
-        return self.daily_minutes
+        return math.floor(self.daily_minutes * sleep_factor)
 
     # prediction (vectorised over candidate days) ------------------------
     def _predict_days(self, c: Chunk, days):
@@ -100,7 +102,7 @@ class AutoScheduler:
                 rows.append({
                     "Profile": self.profile, "Day_Of_Week": d.strftime("%A"),
                     "Life_Event_Context": self._context(d), "TaskType": c.task.task_type,
-                    "Sleep_Hours": self._sleep(d), "Difficulty": c.task.difficulty,
+                    "Sleep_Hours": self.sleep.get(d, c.task.sleep), "Difficulty": c.task.difficulty,
                     "Est_Duration_Mins": c.est,
                     "Days_To_Deadline": (np.nan if not c.task.project else
                                          REF_DAYS_TO_DEADLINE if ref else max(0, (final - d).days))})
@@ -109,7 +111,7 @@ class AutoScheduler:
 
     def _focus(self, c):
         """Focused work time = estimate + the profile's typical overrun."""
-        return c.est + self.m.overrun.get(self.profile, 0)
+        return c.est + self.m.overrun.get(self.profile, 0) * c.est / c.task.est_mins
 
     def _block(self, c, procr):
         """Capacity used = focus + a slack buffer sized by expected delay.
@@ -149,14 +151,14 @@ class AutoScheduler:
         true_p, cost_p = self._predict_days(c, days)
         out = []
         for d, procr, cp in zip(days, true_p, cost_p):
-            block = self._block(c, procr) + BREAK_MINS
+            block = math.ceil(self._block(c, procr) + BREAK_MINS)
             if self.load[d] + block <= self.cap[d] and self._allowed(c, d, block):
                 out.append((self._cost(c, d, cp, block), d, float(procr), block))
         return out
 
     def plan(self, tasks):
         chunks = [c for t in tasks for c in split(t)]
-        chunks.sort(key=lambda c: (c.task.deadline, -c.task.difficulty))
+        chunks.sort(key=lambda c: (c.task.deadline, -c.task.urg, -c.task.difficulty))
         placed, unplaced = [], []
         for c in chunks:
             options = self._options(c, self._window(c))
@@ -193,7 +195,7 @@ class AutoScheduler:
         rows = []
         for d in sorted({p[0] for p in placed}):
             items = [p for p in placed if p[0] == d]
-            items.sort(key=lambda p: (p[1].task.deadline, -p[1].task.difficulty))
+            items.sort(key=lambda p: (p[1].task.deadline, -p[1].task.urg, -p[1].task.difficulty))
             if self.profile in WARMUP_PROFILES and len(items) > 1:
                 easy = min(items, key=lambda p: (p[1].task.difficulty, p[1].est))
                 items.remove(easy)
@@ -214,7 +216,7 @@ class AutoScheduler:
                     "Deadline": c.task.deadline, "Note": c.note,
                 })
                 clock += timedelta(minutes=math.ceil(block))
-        return pd.DataFrame(rows)
+        return pd.DataFrame(rows, columns=['Task_ID','Date','Day','Start_By','End','Project','Milestone','Task','Type','Difficulty','Est_Mins','Focus_Mins','Block_Mins','Expected_Delay_Mins','Delay_Risk','Deadline','Note'])
 
     def workload_summary(self):
         return pd.DataFrame({
@@ -225,28 +227,3 @@ class AutoScheduler:
         }, index=self.days)
 
 
-# -------------------------------------------------------------------- demo
-# if __name__ == "__main__":
-#     data = pd.read_csv("chimera.csv")
-#     model = ProcrastinationModel().fit(data)
-#     print(f"Cross-validated R^2: {model.cv_r2:.3f} (low: predictions are tendencies)\n")
-
-#     today = date.today()
-#     d = lambda n: today + timedelta(days=n)
-#     tasks = [
-#         Task("Finish API refactor",         "Work",      9, 240, d(4)),
-#         Task("Study AI frameworks paper",   "Study",     7, 150, d(5)),
-#         Task("Sprint planning meeting",     "Meeting",   4,  60, d(1)),
-#         Task("Read whitepaper on AI ethics", "Reading",  6,  90, d(6)),
-#         Task("Write project report",        "Composing", 8, 180, d(6)),
-#         Task("Review stakeholder feedback", "Work",      3,  45, d(2)),
-#     ]
-#     sched = AutoScheduler(model, "Chronic Procrastinator", today, 7,
-#                           sleep={d(1): 5.5},
-#                           context={d(3): "Exam/Project Crunch", d(5): "Holiday/Vacation"})
-#     plan, unplaced = sched.plan(tasks)
-#     pd.set_option("display.width", 220, "display.max_columns", 30)
-#     print(plan.drop(columns=["Project", "Milestone", "Note"]).to_string(index=False))
-#     print("\nWorkload balance:\n", sched.workload_summary().to_string())
-#     for c in unplaced:
-#         print(f"Could not fit: {c.task.name} {c.part} (due {c.task.deadline})")
