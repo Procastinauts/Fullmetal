@@ -45,3 +45,25 @@ def test_stale_approval_rejected(intelligence):
     # Changing the live version invalidates previously evaluated reports.
     trainer.artifact_path('difficulty').write_bytes(trainer.artifact_path('difficulty').read_bytes()+b' ')
     with pytest.raises(ValueError,match='Live model changed'):intelligence.approve(second)
+
+def test_first_setup_empty_or_legacy_stash(tmp_path,monkeypatch):
+    from conftest import FakeEmbedder
+    monkeypatch.setattr(trainer,'MODEL_STASH',tmp_path/'fresh')
+    trainer.MODEL_STASH.mkdir()
+    trainer.artifact_path('task_type').write_bytes(pickle.dumps({'legacy':True}))
+    svc=Intelligence(embedder=FakeEmbedder());messages=[]
+    svc.setup(SAMPLE_CSV,messages.append)
+    assert svc.ready()[0]
+    assert (trainer.MODEL_STASH/'legacy'/'tasktype.pkl').exists()
+    before=trainer.artifact_path('procrastination').read_bytes()
+    svc.setup(SAMPLE_CSV,messages.append)
+    assert trainer.artifact_path('procrastination').read_bytes()==before
+
+
+def test_explicit_difficulty_correction_can_be_retrained(intelligence,tmp_path):
+    import pandas as pd
+    sample=pd.read_csv(SAMPLE_CSV)
+    correction=sample.iloc[[0]].copy();correction['Difficulty']=1
+    path=tmp_path/'correction.csv';correction.to_csv(path,index=False)
+    merged=trainer._load_csvs(SAMPLE_CSV,path).drop_duplicates('Description',keep='last')
+    assert merged.loc[merged.Description==correction.iloc[0].Description,'Difficulty'].iloc[0]==1

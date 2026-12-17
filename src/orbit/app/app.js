@@ -1,7 +1,6 @@
 'use strict';
-// Local team UI. No authentication, shared backend or predictor is connected.
+// Local team UI; SQLite and prediction APIs are connected by integration.js. No authentication.
 const $ = id => document.getElementById(id);
-const KEY = 'procrasti-not-team-v2';
 const members = [
   {id:'preethi',name:'Preethi',initial:'P',color:'violet'},
   {id:'clifford',name:'Clifford',initial:'C',color:'blue'},
@@ -11,17 +10,8 @@ const members = [
 const statuses = {todo:'To do',progress:'In progress',done:'Completed'};
 let view='team', memberFilter='all', statusFilter='all';
 function dateOffset(offset=0){const d=new Date();d.setDate(d.getDate()+offset);return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;}
-function demoTasks(){return [
-  ['Draft the task dashboard','preethi',2,120,'progress'],
-  ['Review the task entry form','preethi',4,60,'todo'],
-  ['Check predictor inputs and outputs','clifford',3,90,'progress'],
-  ['Test the prediction pipeline','clifford',5,120,'todo'],
-  ['Create the task database tables','filipi',3,90,'progress'],
-  ['Review dataset columns','jenya',1,60,'done']
-].map((t,i)=>({id:`demo-${i}`,description:t[0],owner:t[1],due:dateOffset(t[2]),duration:t[3],status:t[4],demo:true}));}
 let tasks=[];
 function el(tag,cls,text){const e=document.createElement(tag);e.className=cls;if(text!==undefined)e.textContent=text;return e;}
-function save(){} // SQLite is authoritative; API calls persist changes.
 function hours(items){return `${Number((items.filter(t=>t.status!=='done').reduce((n,t)=>n+(t.remainingMinutes??t.duration),0)/60).toFixed(1))}h`;}
 function avatar(m){return el('span',`avatar ${m.color}`,m.initial);}
 for(const m of members){for(const id of ['owner','member-filter']){const o=document.createElement('option');o.value=m.id;o.textContent=m.name;$(id).append(o);}}
@@ -65,9 +55,9 @@ $('task-form').onsubmit=async e=>{
  const record={id:existing?.id||crypto.randomUUID(),...values,demo:false};
  try{Object.assign(record,await api('/api/tasks',record));}catch(error){$('form-error').textContent=error.message;return;}
  if(existing)Object.assign(existing,record);else tasks.push(record);
- $('status').textContent=existing?'Task updated.':'Task added.';save();await refreshOrbit();$('task-dialog').close();
+ $('status').textContent=existing?'Task updated.':'Task added.';await refreshOrbit();$('task-dialog').close();
 };
-$('delete-task').onclick=async()=>{const id=$('task-id').value;try{await api('/api/delete',{id});}catch(error){$('form-error').textContent=error.message;return;}tasks=tasks.filter(t=>t.id!==id);window.removeTaskSessions?.(id);save();await refreshOrbit();$('task-dialog').close();$('status').textContent='Task deleted.';};
+$('delete-task').onclick=async()=>{const id=$('task-id').value;try{await api('/api/delete',{id});}catch(error){$('form-error').textContent=error.message;return;}tasks=tasks.filter(t=>t.id!==id);window.removeTaskSessions?.(id);await refreshOrbit();$('task-dialog').close();$('status').textContent='Task deleted.';};
 $('team-view').onclick=()=>{view='team';memberFilter='all';$('member-filter').value='all';statusFilter='all';$('search').value='';render();};
 $('my-view').onclick=()=>{view='my';statusFilter='all';$('search').value='';render();};
 $('member-filter').onchange=()=>{memberFilter=$('member-filter').value;render();};$('search').oninput=render;

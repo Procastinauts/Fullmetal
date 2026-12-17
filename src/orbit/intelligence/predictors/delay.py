@@ -13,7 +13,7 @@ CAT = ["Profile", "Day_Of_Week", "Life_Event_Context", "TaskType"]
 NUM = ["Sleep_Hours", "Difficulty", "Est_Duration_Mins"]
 class ProcrastinationModel:
     """
-    Stage 1 - base model, trained ONLY on real short tasks (rows without a Project_ID):
+    Stage 1 - base model, trained on non-project records (rows without a Project_ID):
               Profile, Day_Of_Week, Life_Event_Context, Sleep_Hours, TaskType,
               Difficulty, Est_Duration_Mins  ->  expected delay (mins).
     Stage 2 - deadline-distance factor, learned from project sessions (if the data has
@@ -54,7 +54,7 @@ class ProcrastinationModel:
         if len(base) < 10: raise ValueError('At least 10 non-project task records are required')
         X, y = base[CAT + NUM], base["Procrastination_Mins"].to_numpy()
 
-        # Honest score: real short tasks, held-out participants.
+        # Participant-held-out score; data provenance must be verified separately.
         # Single-user (local-first) data has no other participants -> shuffled K-fold instead.
         groups = base["Participant_ID"] if "Participant_ID" in base else pd.Series(0, index=base.index)
         if groups.nunique() >= 2:

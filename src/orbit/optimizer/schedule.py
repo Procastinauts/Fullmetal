@@ -19,7 +19,6 @@ from collections import defaultdict
 from dataclasses import dataclass, replace
 from datetime import date, timedelta
 import math
-import sys
 
 import pandas as pd
 from optimizer.predict import AutoScheduler

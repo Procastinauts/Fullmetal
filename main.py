@@ -3,6 +3,7 @@ import bootstrap
 from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
 from urllib.parse import urlparse
 import argparse
+import os
 import json
 import threading
 import webbrowser
@@ -75,6 +76,7 @@ def initialize(server):
         progress(f'Setup failed: {error}. Check connectivity/dependencies, then retry setup.')
 
 def create_server(port=8767,service=None,offline=False):
+    if offline: os.environ['HF_HUB_OFFLINE']='1'
     service=service or Service()
     ready,error=service.svc.ready()
     server=ThreadingHTTPServer(('127.0.0.1',port),Handler)

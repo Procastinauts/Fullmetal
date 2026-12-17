@@ -28,6 +28,7 @@ def number(value, low, high, label, integer=False):
     return int(value) if integer else float(value)
 
 def timestamp(value=None):
+    if value is not None and not isinstance(value,str): raise ValueError('Actual timestamp must be ISO date/time text')
     result = datetime.now(timezone.utc) if value is None else datetime.fromisoformat(value.replace('Z','+00:00'))
     if result.tzinfo is None: result=result.astimezone()
     result=result.astimezone(timezone.utc)
@@ -61,6 +62,7 @@ class Service:
         with self.connect() as db: return [json.loads(r[0]) for r in db.execute(f'SELECT record FROM {table} ORDER BY id')]
 
     def _get(self,table,key):
+        if not isinstance(key,str) or not 1<=len(key)<=100: raise ValueError('Invalid record ID')
         with self.connect() as db: row=db.execute(f'SELECT record FROM {table} WHERE id=?',(key,)).fetchone()
         if row is None: raise ValueError(f'{table[:-1].title()} not found')
         return json.loads(row[0])
@@ -136,6 +138,7 @@ class Service:
         return clean
 
     def delete(self,task_id):
+        if not isinstance(task_id,str) or not 1<=len(task_id)<=100: raise ValueError('Invalid task ID')
         with self.connect() as db:
             for key,record in db.execute('SELECT id,record FROM sessions').fetchall():
                 s=json.loads(record)
@@ -181,6 +184,8 @@ class Service:
             if context not in CONTEXT: raise ValueError('Unknown planning context')
             loose=[];projects=[]
             for t in owned:
+                if not t.get('taskType'):
+                    unplaced.append({'taskId':t['id'],'description':t['description'],'reason':'Open task details and confirm task type/difficulty first'});continue
                 due=date.fromisoformat(t['due'])
                 if due<today:
                     unplaced.append({'taskId':t['id'],'description':t['description'],'reason':'Deadline is before planning start'});continue
@@ -233,6 +238,7 @@ class Service:
         duration=number(r['duration'],1,720,'Session minutes',True)
         if day>date.fromisoformat(t['due']) or start+duration>1440: raise ValueError('Session must finish before the deadline and midnight')
         key=r.get('id') or uuid.uuid4().hex
+        if not isinstance(key,str) or not 1<=len(key)<=100: raise ValueError('Invalid session ID')
         for s in self.list_sessions():
             if s['id']==key and s.get('state','pending')!='pending': raise ValueError('A started session cannot be edited')
             if s['id']!=key and s['owner']==t['owner'] and s['date']==r['date']:

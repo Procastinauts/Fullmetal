@@ -12,28 +12,14 @@ Long projects are handled in project_scheduler.py, which builds on this file.
 Quick demo: python auto_scheduler.py chimera.csv
 """
 import math
-from dataclasses import dataclass
 from datetime import date, datetime, timedelta
-import sys
-
 import numpy as np
 import pandas as pd
-from sklearn.base import clone
-from sklearn.compose import ColumnTransformer
-from sklearn.linear_model import RidgeCV
-from sklearn.metrics import r2_score
-from sklearn.model_selection import GroupKFold
-from sklearn.pipeline import make_pipeline
-from sklearn.preprocessing import OneHotEncoder, StandardScaler
 
 # ----------------------------------------------------------------- settings
 CAT = ["Profile", "Day_Of_Week", "Life_Event_Context", "TaskType"]
 NUM = ["Sleep_Hours", "Difficulty", "Est_Duration_Mins"]
-DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
-
-# Heuristics (NOT learned: the dataset has no capacity info). Tune freely.
-BASE_CAPACITY = {d: 300 for d in DAYS[:5]} | {"Saturday": 180, "Sunday": 120}  # focus mins/day
-CONTEXT_FACTOR = {"Normal Routine": 1.0, "Exam/Project Crunch": 1.15, "Holiday/Vacation": 0.7}
+# Capacity and sleep adjustment are planning heuristics, not learned behaviour.
 MAX_CHUNK = 90          # split tasks longer than this (mins) into sessions
 BREAK_MINS = 10
 BUFFER_FRACTION = 0.25  # share of predicted delay reserved as slack (capped)
