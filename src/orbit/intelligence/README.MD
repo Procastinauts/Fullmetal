@@ -1,8 +1,7 @@
-This is Mark1 the bottom level of Orbit,
-it contains:
-1. The Prediciton models for procrastination minutes, task types, difficulty are contained here
-2. The tuner, "olddog" is contained and integrated with the prediction models 
-3. dataset samples are contained here for the user to tryout and observe how fast the models are (we will release it with the smaller embedding model)
-4. The internal and self pruning dataset is also contained here
+# Mark 1 — intelligence
 
-To install the embedding model run python install.py
+Public API: `Intelligence.suggest(desc)`, `fill(task, attrs=None)`, `delay_model`, `recalibrate(index, old_csv, new_csv=None)`, `approve(report)`.
+
+Use root `python main.py --setup` for first installation. Training and inference use the same static-retrieval-mrl-en-v1 model. Compatible schema-2 artifacts and the local embedding are loaded without downloading after setup. Legacy bare estimators are refused and preserved in model_stash/legacy. Candidates never replace a live model without explicit approval; the initial missing-model setup is separately requested by the user.
+
+See the root README and VALIDATION.md. Preserve the `intelligence.predictors.delay` module path because trained pickles refer to it. No automatic completion classifier or automatic profile inference is claimed.

@@ -1,52 +1,31 @@
-# Local integration handoff
+# Kabilan completion handoff
 
-Based on the GitHub ZIP for upstream dc11894a8ca53f6323f7160fab76ea72ba19e01f, downloaded 8 December 2026.
+Start with the current [README](README.md), [validation evidence](VALIDATION.md), and `python main.py`.
 
-This is now a proper clone of Fullmetal on branch `preethi/connect-marks`, based on upstream dc11894. The earlier snapshot copy is separate. No changes to main are required.
+## Original state observed
 
-## Run
+Based on `clifffinish` commit `f05e1fbc6ebd084756d12049d11ed21644940f57`.
 
-Use Python 3.11–3.13 with requirements.txt installed in a virtual environment. From the repository root:
+- `python main.py` failed with `ModuleNotFoundError: src.orbit.mark1`.
+- `python -m unittest discover -s tests -v` failed at the same import.
+- The root app served a removed mark3 path; the optimizer service was a self-importing shim.
+- Shared Task lacked type/difficulty/profile/context. Project construction still used the old positional schema.
+- Trainer/service imported removed top-level modules; no sample CSV was bundled.
+- Capacity ignored its computed sleep factor; reports matched project names instead of IDs.
+- Calendar sessions remained browser-local; progress/tracking/recalibration had no working UI loop.
 
-    python main.py --port 8767
+## Implementation
 
-On this machine, use `.venv/bin/python` in this checkout. Open http://127.0.0.1:8767 . The old UI remains separately at port 8765.
+Public Mark 1 APIs, stable delay import path and the RidgeCV/optional-deadline-adjustment design are retained. The existing UI and greedy scheduling engine remain in place. Bootstrap/path configuration repairs the moved source layout. Task construction is explicit; `take_input` reuses Intelligence rather than fitting CSV data. A restored sample supports reproducible first setup; one embedder is used consistently in training and prediction. Bare legacy artifacts are refused.
 
-## Connected flow
+The optimizer service now owns SQLite tasks, member settings, sessions, immutable completion observations and staged reports. Suggestions can be corrected before save. Planning yields a revision-bound preview; applying it persists pending sessions. Actual-work logging generates labelled observations and updates remaining work. Recalibration stages a candidate only; explicit approval promotes it with a backup, candidate hash and live-version checks.
 
-Add task → SQLite → Calendar / Suggest schedule → Mark 1 text baseline → Mark 1 delay model → Mark 2 project/session scheduler → review → apply to calendar.
+Sleep affects capacity, urgency affects same-deadline ordering, reporting uses stable IDs, milestone rounding preserves total effort, and session overrun is distributed across a task's chunks. Dead input shims/duplicate predictors were removed after import checks. Dependency installation excludes sqlite and obsolete pins. Root startup serves the actual UI and exposes progress/retry for setup. Subsequent model loading is local-only.
 
-The app starts empty rather than importing demo records. Tasks persist in data/tasks.sqlite. Sessions are still browser-local. This is a local single-computer demo, with fixed demo member identities, not an authenticated multi-user deployment. Browser profiles do not share calendars. Existing UI data at port 8765 is unchanged.
+## Decisions retained for the team
 
-## Changes
-
-- Moved Mark 2's ProcrastinationModel to mark1/src/predictors/delay.py.
-- Centralised Task and Chunk in shared/types.py.
-- Added explicit task IDs throughout scheduling, avoiding ambiguity from duplicate descriptions.
-- Added daily availability, future-date validation, task size limit (1440 minutes), owner isolation, API validation and SQLite persistence.
-- Fixed scheduling fallback to respect start dates; capacity accounts for breaks.
-- Tasks up to and including 240 minutes are loose tasks; longer tasks use the existing automatic milestone/project splitting. Project estimates are inflated by 25% as in the original algorithm.
-- Replaced the broken interactive input path with the web form. Main entry point is root main.py.
-- Calendar suggestions are previews; applying explicitly replaces selected members' existing sessions.
-
-## Model limitations and decisions needing team review
-
-The legacy embedding .pkl files are preserved but NOT executed by this integration. Their matching embedder/version and label mapping are not established. A separate TF-IDF + logistic/ridge text baseline is trained on unique descriptions from chimera.csv. It is explicitly labelled and has no established accuracy. The original Mark 2 delay model is trained on chimera.csv with participant-group validation; observed mean R² was about 0.055. This is weak predictive performance. No claim of optimality or reliable behaviour prediction is justified.
-
-Completion likelihood remains unconnected. No automatic retraining or progress tracking is implemented. Milestones are generated automatically; custom milestone input is not in this UI. Scheduling defaults to the Student profile with one shared daily availability/sleep/context setting across selected members; there are no recurring meetings or individual availability windows. Saved task urgency/stress are not inputs to the Mark 2 delay model. Per-task sleep/context are retained but scheduling uses the explicitly entered planning context. Model outputs are estimates, not measurements.
-
-Manual session edits do not rerun the optimizer. Updating a task does not automatically invalidate/recompute existing sessions. Review/replan after changing tasks. Calendar sessions are not synced to SQLite yet.
-
-## Validation
-
-    python -m unittest discover -s tests -v
-
-Tests cover persistent storage, input validation, empty plans, overdue tasks, unavailable capacity, owner separation, future dates, deadlines and non-overlap using trained models. Browser check covered creating a task, generating a prediction/schedule preview, applying it, and deleting the test task. All test records were removed.
-
-## Original model adapter
-
-`python main.py --legacy-config /path/to/confirmed-config.json` selects the original saved category/difficulty models and connects their outputs to Mark 2. No silent baseline fallback occurs if setup fails.
-
-Configuration requires `embedding_path` (a local, compatible SentenceTransformer), `sklearn_version` (the pickles record 1.9.1), and `task_labels` (confirmed mapping of numeric string keys 0–3 to Work/Study/Meeting/Reading). Original prototype category.py uses nomic-ai/nomic-embed-text-v1 and NLTK English stopword preprocessing; the Fullmetal installer currently selects all-MiniLM-L6-v2 instead. Saved scaler and text models expect 768 features. Dimensions alone do not prove compatibility. The mapping and original training embedder still require confirmation. Adapter implementation is present but original-model end-to-end execution is NOT verified.
-
-The original delay pickle is preserved. Scheduling uses the moved Mark 2 delay model as requested in the handoff. Completion likelihood remains outside the current connected flow.
+- Local-only demonstration, four fixed identities, explicit profile selection; not remote authentication.
+- Start-delay proxy and elapsed-work measurement are explicit; genuine procrastination is not directly observed.
+- Existing scheduler rules remain heuristic and predictions remain experimental.
+- No automatic live replacement or automatic claim of improvement.
+- No new completion classifier, member-assignment model or shared meeting optimizer beyond the requested completion loop.
