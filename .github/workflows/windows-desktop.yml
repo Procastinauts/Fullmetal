@@ -6,7 +6,9 @@ on:
       - 'packaging/**'
       - '.github/workflows/windows-desktop.yml'
       - 'main.py'
-      - 'src/orbit/**'
+      - 'src/orbit/app/**'
+      - 'src/orbit/intelligence/**'
+      - 'src/orbit/optimizer/**'
       - 'requirements*.txt'
   workflow_dispatch:
 permissions:

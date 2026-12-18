@@ -36,11 +36,12 @@ def timestamp(value=None):
     return result
 
 class Service:
-    def __init__(self, db_path=None, intelligence=None):
+    def __init__(self, db_path=None, intelligence=None, owners=None):
         self.db_path=Path(db_path or DATA/'tasks.sqlite')
         self.db_path.parent.mkdir(parents=True,exist_ok=True)
         self.svc=intelligence or Intelligence()
         self.proposals={}
+        self.owners = set(OWNERS if owners is None else owners)
         with self.connect() as db:
             for table in ('tasks','sessions','settings','tracking','reports'):
                 db.execute(f'CREATE TABLE IF NOT EXISTS {table} (id TEXT PRIMARY KEY, record TEXT NOT NULL)')
@@ -88,10 +89,10 @@ class Service:
 
     def settings(self):
         saved={r['owner']:r for r in self._list('settings')}
-        return {o:saved.get(o,{'owner':o,'profile':None,'sleepHours':7,'dailyMinutes':240,'dayStart':'09:00','lifeContext':'Normal'}) for o in sorted(OWNERS)}
+        return {o:saved.get(o,{'owner':o,'profile':None,'sleepHours':7,'dailyMinutes':240,'dayStart':'09:00','lifeContext':'Normal'}) for o in sorted(self.owners)}
 
     def save_settings(self,r):
-        if r.get('owner') not in OWNERS or r.get('profile') not in PROFILES: raise ValueError('Choose a member and profile')
+        if r.get('owner') not in self.owners or r.get('profile') not in PROFILES: raise ValueError('Choose a member and profile')
         clean={'owner':r['owner'],'profile':r['profile'],
             'sleepHours':number(r.get('sleepHours',7),0,24,'Sleep hours'),
             'dailyMinutes':number(r.get('dailyMinutes',240),30,720,'Daily minutes',True),
@@ -113,7 +114,7 @@ class Service:
         if not isinstance(t.get('id'),str) or not 1<=len(t['id'])<=100: raise ValueError('Invalid task ID')
         desc=t.get('description')
         if not isinstance(desc,str) or not 21<=len(desc.strip())<=500: raise ValueError('Description needs 21–500 characters')
-        if t.get('owner') not in OWNERS or t.get('status') not in ('todo','progress','done'): raise ValueError('Choose a valid owner and status')
+        if t.get('owner') not in self.owners or t.get('status') not in ('todo','progress','done'): raise ValueError('Choose a valid owner and status')
         date.fromisoformat(t['due'])
         clean={k:t[k] for k in ('id','owner','status','due')}
         clean.update(description=desc.strip(),duration=number(t.get('duration'),1,1440,'Duration',True),
@@ -165,12 +166,12 @@ class Service:
         today=date.fromisoformat(r.get('start',date.today().isoformat()))
         if today<date.today(): raise ValueError('Planning must start today or later')
         selected=r.get('owner','all')
-        if selected not in OWNERS|{'all'}: raise ValueError('Unknown member')
+        if selected not in self.owners|{'all'}: raise ValueError('Unknown member')
         tasks=[t for t in self.list_tasks() if t['status']!='done' and (selected=='all' or t['owner']==selected)]
         if any(s.get('state')=='running' and (selected=='all' or s['owner']==selected) for s in self.list_sessions()):
             raise ValueError('Finish running sessions before replanning')
         tracking=self.list_tracking();settings=self.settings();sessions=[];unplaced=[];predictions=[]
-        for owner in sorted(OWNERS):
+        for owner in sorted(self.owners):
             owned=[t for t in tasks if t['owner']==owner]
             if not owned: continue
             prefs=settings[owner]

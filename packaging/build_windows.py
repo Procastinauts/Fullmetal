@@ -22,7 +22,7 @@ def main():
     run(sys.executable,'-m','pip','download','--no-deps','--dest',str(wheels),'--extra-index-url','https://download.pytorch.org/whl/cpu','-r',str(lock))
     run(sys.executable,'-m','pip','install','--no-index','--find-links',str(wheels),'--target',str(runtime/'Lib'/'site-packages'),'-r',str(lock))
     app=OUT/'application';app.mkdir(exist_ok=True)
-    for name in ('main.py','bootstrap.py','README.md','VALIDATION.md'):
+    for name in ('main.py','desktop_rpc.py','bootstrap.py','README.md','VALIDATION.md','UPGRADE.md'):
         shutil.copy2(ROOT/name,app/name)
     shutil.copytree(ROOT/'src'/'orbit',app/'src'/'orbit',dirs_exist_ok=True,
                     ignore=shutil.ignore_patterns('__pycache__','.vscode','legacy','*.candidate','*.bak'))

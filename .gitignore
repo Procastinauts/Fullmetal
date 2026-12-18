@@ -14,3 +14,7 @@ dist/
 build-wheels/
 build-python.zip
 build-requirements.txt
+
+node_modules/
+src-tauri/target/
+src-tauri/gen/

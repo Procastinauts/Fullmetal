@@ -1,0 +1,75 @@
+name: Build native Orbit desktop
+on:
+  workflow_dispatch:
+  push:
+    branches: [kabilan]
+    paths:
+      - 'src-tauri/**'
+      - 'src/orbit/workspace_core/**'
+      - 'src/orbit/desktop/**'
+      - 'desktop_rpc.py'
+      - 'package*.json'
+      - '.github/workflows/native-desktop.yml'
+permissions:
+  contents: write
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12.10'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Prepare Python runtime and original regression checks
+        shell: pwsh
+        run: |
+          python -m venv .buildenv
+          .\.buildenv\Scripts\python.exe -m pip install --upgrade pip
+          .\.buildenv\Scripts\python.exe -m pip install torch --index-url https://download.pytorch.org/whl/cpu
+          .\.buildenv\Scripts\python.exe -m pip install -r requirements.txt pytest
+          .\.buildenv\Scripts\python.exe -m pytest -q
+          .\.buildenv\Scripts\python.exe packaging/build_windows.py
+      - name: Build Tauri Windows installer
+        shell: pwsh
+        run: |
+          npm ci
+          npm run desktop:build
+      - name: Install, launch, reopen and uninstall
+        shell: pwsh
+        run: |
+          $installer = Get-ChildItem src-tauri/target/release/bundle/nsis/*-setup.exe | Select-Object -First 1
+          $install = Join-Path $env:RUNNER_TEMP 'OrbitInstalled'
+          $p = Start-Process $installer.FullName -ArgumentList '/S', "/D=$install" -PassThru -Wait
+          if ($p.ExitCode -ne 0) { throw "Installer failed $($p.ExitCode)" }
+          $exe = Join-Path $install 'Orbit.exe'
+          if (!(Test-Path $exe)) { throw 'Installed application missing' }
+          $env:ORBIT_DATA_DIR = Join-Path $env:RUNNER_TEMP 'OrbitNativeTestData'
+          $env:ORBIT_SMOKE_REPORT = Join-Path $env:RUNNER_TEMP 'orbit-native-smoke.txt'
+          foreach ($iteration in 1..2) {
+            $app = Start-Process $exe -ArgumentList '--smoke-test' -PassThru
+            if (!$app.WaitForExit(240000)) { $app.Kill(); throw 'Native startup timed out' }
+            if ($app.ExitCode -ne 0) { Get-Content "$env:ORBIT_DATA_DIR/desktop.log" -Tail 80; throw 'Native model/demo smoke test failed' }
+            Get-Content $env:ORBIT_SMOKE_REPORT
+          }
+          if (!(Test-Path "$env:USERPROFILE/Desktop/Orbit.lnk")) { throw 'Desktop shortcut missing' }
+          $uninstaller = Get-ChildItem $install/*uninstall*.exe | Select-Object -First 1
+          if (!$uninstaller) { throw 'Uninstaller missing' }
+          $p = Start-Process $uninstaller.FullName -ArgumentList '/S' -PassThru -Wait
+          if ($p.ExitCode -ne 0) { throw 'Uninstaller failed' }
+          if (!(Test-Path $env:ORBIT_DATA_DIR)) { throw 'User records were removed during uninstall' }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Orbit-native-Windows
+          path: |
+            src-tauri/target/release/bundle/nsis/*-setup.exe
+      - name: Publish native installer
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "orbit-native-${{ github.run_number }}" src-tauri/target/release/bundle/nsis/*-setup.exe --target "${{ github.sha }}" --title 'Orbit native desktop 0.2' --notes 'Native Tauri Windows application. Local Python models, isolated demo, teams, availability-aware planning and team backups. Unsigned student application; predictive validity remains experimental.' --latest
