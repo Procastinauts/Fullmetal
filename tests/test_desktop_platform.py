@@ -150,3 +150,15 @@ def test_cross_member_dependency_and_partial_external_plan(platform):
     parent_end=max((x['date'],minutes(x['start'])+x['blockMinutes']) for x in full['sessions'] if x['taskId']=='parent')
     child_start=min((x['date'],minutes(x['start'])) for x in full['sessions'] if x['taskId']=='child')
     assert parent_end<=child_start
+
+
+def test_demo_backup_cannot_enter_real_team(platform,tmp_path,intelligence):
+    demo=create_demo(tmp_path/'demo-backup',intelligence)
+    backup=demo.dispatch('backup',{'teamId':'demo-team-0'})
+    assert backup['demo']
+    with pytest.raises(ValueError,match='Demo and real'):
+        platform.dispatch('restore',{'teamId':'alpha','backup':backup,'confirm':True})
+    real=platform.dispatch('backup',{'teamId':'alpha'})
+    with pytest.raises(ValueError,match='Demo and real'):
+        demo.dispatch('restore',{'teamId':'demo-team-0','backup':real,'confirm':True})
+    assert not platform.team('alpha').list_tasks()

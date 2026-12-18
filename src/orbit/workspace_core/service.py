@@ -334,5 +334,10 @@ class Platform:
             'models.train':s.recalibrate,'models.approve':s.approve,'tracking':lambda x:s.list_tracking()}
         if action in ('models.train','models.approve') and self.demo:raise ValueError('Demo cannot change real model artifacts')
         if action not in routes:raise ValueError('Unknown desktop action')
-        if action=='restore' and r.get('confirm') is not True:raise ValueError('Confirm restore explicitly')
+        if action=='backup':return {**s.snapshot(),'demo':self.demo,'teamId':key}
+        if action=='restore':
+            if r.get('confirm') is not True:raise ValueError('Confirm restore explicitly')
+            backup=r.get('backup',{})
+            synthetic=backup.get('demo',False) or any(row.get('Source')=='synthetic_demo' for row in backup.get('tables',{}).get('tracking',[]))
+            if bool(synthetic)!=self.demo:raise ValueError('Demo and real backups cannot be restored into each other')
         return routes[action](r)

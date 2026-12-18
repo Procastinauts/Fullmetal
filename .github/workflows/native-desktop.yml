@@ -27,9 +27,6 @@ jobs:
         with:
           node-version: '22'
       - uses: dtolnay/rust-toolchain@stable
-      - uses: Swatinem/rust-cache@v2
-        with:
-          workspaces: src-tauri
       - name: Prepare Python runtime and original regression checks
         shell: pwsh
         run: |
@@ -39,6 +36,9 @@ jobs:
           .\.buildenv\Scripts\python.exe -m pip install -r requirements.txt pytest
           .\.buildenv\Scripts\python.exe -m pytest -q
           .\.buildenv\Scripts\python.exe packaging/build_windows.py --stage-only
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
       - name: Build Tauri Windows installer
         shell: pwsh
         run: |

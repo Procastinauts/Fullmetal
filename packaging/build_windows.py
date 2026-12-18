@@ -28,6 +28,8 @@ def main():
                     ignore=shutil.ignore_patterns('__pycache__','.vscode','legacy','*.candidate','*.bak'))
     shutil.copy2(lock,OUT/'DEPENDENCIES.txt')
     (OUT/'START HERE.txt').write_text('ORBIT — PROCASTINOTS\n\n1. Extract the entire ZIP.\n2. Double-click Orbit.exe.\n3. The dashboard opens in your browser. Keep the small Orbit window open.\n\nNo Python, VS Code, terminal or internet setup is needed.\nData is saved in your Windows Local AppData\\Orbit-Procastinots folder.\nClose the Orbit window to stop the application.\nThis is an unsigned student prototype with experimental predictions.\n',encoding='utf-8')
+    if '--stage-only' in sys.argv:
+        (OUT/'START HERE.txt').write_text('ORBIT NATIVE DESKTOP\n\nLaunch Orbit from the Windows Start Menu or desktop shortcut.\nThis folder contains bundled model and Python resources, not a browser application.\nYour records are saved separately in Windows Local AppData.\n',encoding='utf-8')
     # The same embedder used by the included schema-2 text pipelines.
     os.environ['ORBIT_DATA_DIR']=str(OUT)
     sys.path.insert(0,str(ROOT));import bootstrap

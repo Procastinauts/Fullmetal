@@ -11,7 +11,7 @@
 
 | Check | Observed result |
 |---|---|
-| Original plus expanded pytest suite | 30 passed locally |
+| Original plus expanded pytest suite | 31 passed locally |
 | Dynamic members, archive/reassign/restore | Passed |
 | Team/task isolation and cycle rejection | Passed |
 | Working days, breaks, capacity and prerequisite placement | Passed |
@@ -20,7 +20,7 @@
 | Restore atomicity and archived/deleted-task history | Passed |
 | Legacy SQLite migration and session/profile preservation | Passed |
 | Refusing unsupported future schema | Passed |
-| Demo: 4 teams, 20 members, 48 tasks; training isolation | Passed |
+| Demo: 4 teams, 20 members, 48 tasks; training isolation and rejecting cross-mode backup restore | Passed |
 | Explanation fields without fabricated probabilities | Passed |
 | Redesigned frontend with real models | Passed using Chromium with a test-only transport bridge |
 | Onboarding, task edits, correction, accepted plans and actual work | Passed |
@@ -41,7 +41,7 @@ Implemented: nine navigation views; light/dark themes; workspace/team create/ren
 
 - **Predictive validity remains weak.** The bundled delay model has internal CV R² about 0.039; task-type validation accuracy was about 67%. No completion/delay probability classifier or calibrated confidence interval exists. The UI explicitly displays insufficient data. Calendar completion is a calculation from accepted effort, not a validated completion-date model.
 - The planner is a constrained greedy heuristic. It cannot guarantee optimality or that people will complete work. Ten-minute inter-session breaks and 25% delay slack (capped at 30 minutes) are stated rules.
-- Member identities are local to a team, so cross-team availability and linked multi-team identities are not modeled. No cloud synchronization or shared remote login.
+- Member identities are local to a team, so cross-team availability and linked multi-team identities are not modeled. No cloud synchronization or shared remote login. Common multi-member meeting-slot search is not implemented; a Meeting task has one assigned owner.
 - Team JSON restores only data, not model binaries or pending candidate artifacts. Approved models are shared across local teams.
 - Demo history is synthetic and labelled; demo model retraining is disabled. Workload charts are planning measurements, not employee ratings.
 - Avatar initials/colors are supported; uploading photographs is not implemented. The member form exposes one daily break, while the backend accepts up to eight.
