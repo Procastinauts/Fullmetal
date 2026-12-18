@@ -57,3 +57,19 @@ Use the native release's setup executable. Install for the current Windows user,
 An earlier native installer run (50227046486) passed compilation, installation, model/demo launch, relaunch and the uninstall checks, then GitHub denied release creation with HTTP 403 (resource not accessible by integration). Its installer was retained by Actions. This is a publishing-permission failure, not a failed application launch. Future workflow versions keep public publication optional after the validated installer artifact is uploaded. The latest revision's native validation is recorded separately when complete.
 
 Installer packaging now uses NSIS zlib compression. The original LZMA compression step took over 12 minutes in the first native build. This changes packaging speed/size, not model behavior or application data. The selected installer still goes through native installation and IPC checks.
+
+## Final selected Windows build
+
+- Run: https://github.com/Procastinauts/Fullmetal/actions/runs/50230622789
+- Application source commit: `307c12eeb41dce789f9c58489d622dbbd7ff553e`.
+- Windows runtime/dependency preparation and regression tests: passed.
+- Tauri compilation and NSIS installer creation: passed.
+- Installing the selected installer, native window/real frontend IPC/model/demo/prediction checks, two launches, desktop shortcut and uninstall/retained-data checks: passed. The uninstall check verifies the uninstaller exit code and retained data directory; it is not an exhaustive filesystem audit.
+- Public release publication: **succeeded** on this final run despite earlier HTTP 403 failures.
+- Release: https://github.com/Procastinauts/Fullmetal/releases/tag/orbit-native-6
+- Installer: `Orbit_0.2.0_x64-setup.exe`, **760,600,112 bytes** (approximately 761 MB). Download and run this installer; extraction is unnecessary.
+- Actions backup artifact: ID 17197213219, ZIP digest `sha256:9da1c0f592a6ab8072e5818eda76fd9819a331e563c7ad0c4062b0c461af0743`.
+
+Open Orbit from the Start Menu or desktop after installing. Choose Explore Demo for the guided tour, or Create My Workspace for your own records. No browser, terminal, Python installation or paid API is needed for normal use.
+
+Additional practical limits: planning horizons are capped at 90 days and individual task estimates at 1,440 minutes; split larger projects into tasks. Weekly capacity charts are estimates based on declared capacity/sleep/workdays, not a complete free/busy forecast. The native edition is delivered as an installer, not a separate portable folder. The original browser edition remains preserved in the repository and earlier release.
