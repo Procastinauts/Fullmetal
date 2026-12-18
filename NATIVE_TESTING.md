@@ -29,6 +29,7 @@
 | Kanban drag and calendar drag-to-review | Passed |
 | JSON backup restore, demo reset/exit and page reload | Passed |
 | JavaScript page errors during walkthrough | None |
+| Real-model stdin/stdout protocol; save/plan/apply, demo isolation, process shutdown and reopening actual records | Passed locally |
 
 The frontend walkthrough tests real Python operations, replacing only native transport. It is not a claim that Chromium is required by the installed app. `tests/desktop_walkthrough.py` is optional developer tooling and uses temporary records/models. Windows-native compilation, installation, WebView IPC, relaunch and uninstall are independently gated by the native GitHub Actions workflow; its final run result must be consulted before calling an installer verified.
 
