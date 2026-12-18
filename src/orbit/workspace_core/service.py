@@ -85,10 +85,12 @@ class TeamService(Service):
         self.owners.discard(old['id']);return old
 
     def save(self,t):
+        uid(t.get('id'))
         status=t.get('status','todo')
         if status not in STATUSES:raise ValueError('Unknown task status')
         title=text(t.get('title') or t.get('description','')[:80],'Task title',120)
         dependencies=strings(t.get('dependencies',[]),'Dependencies',100)
+        for dependency in dependencies:uid(dependency)
         if t.get('id') in dependencies:raise ValueError('A task cannot depend on itself')
         existing={x['id']:x for x in self.list_tasks()}
         if any(d not in existing for d in dependencies):raise ValueError('Dependency is not in this team')
