@@ -316,10 +316,10 @@ class Platform:
         selected=key if key in active else next(iter(active),None)
         result={'demo':self.demo,'workspaces':self.entities('workspaces'),'teams':teams,'selectedTeam':selected,'schema':SCHEMA}
         if selected:
-            s=self.team(selected);result.update(tasks=s.list_tasks(),sessions=s.list_sessions(),members=s.members(),analytics=s.analytics(),reports=s.reports())
-        else:result.update(tasks=[],sessions=[],members=[],analytics={'total':0,'active':0,'completed':0,'overdue':0,'members':[],'trend':[]},reports=[])
+            s=self.team(selected);result.update(tasks=s.list_tasks(),sessions=s.list_sessions(),members=s.members(),analytics=s.analytics(),reports=s.reports(),tracking=s.list_tracking())
+        else:result.update(tasks=[],sessions=[],members=[],analytics={'total':0,'active':0,'completed':0,'overdue':0,'members':[],'trend':[]},reports=[],tracking=[])
         return result
-    def organization(self):return [{**t,'analytics':self.team(t['id']).analytics()} for t in self.entities('teams') if not t['archived']]
+    def organization(self):return [{**t,'analytics':self.team(t['id']).analytics()} for t in self.entities('teams') if not t['archived'] and any(w['id']==t['workspaceId'] and not w['archived'] for w in self.entities('workspaces'))]
     def dispatch(self,action,r=None):
         r=r or {};key=r.get('teamId')
         if action=='state':return self.state(key)
