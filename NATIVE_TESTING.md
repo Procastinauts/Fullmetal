@@ -11,10 +11,11 @@
 
 | Check | Observed result |
 |---|---|
-| Original plus expanded pytest suite | 29 passed locally |
+| Original plus expanded pytest suite | 30 passed locally |
 | Dynamic members, archive/reassign/restore | Passed |
 | Team/task isolation and cycle rejection | Passed |
 | Working days, breaks, capacity and prerequisite placement | Passed |
+| Cross-member dependencies; incomplete external plans cannot release a dependent | Passed |
 | Manual overlap/capacity validation | Passed |
 | Restore atomicity and archived/deleted-task history | Passed |
 | Legacy SQLite migration and session/profile preservation | Passed |
@@ -25,6 +26,7 @@
 | Onboarding, task edits, correction, accepted plans and actual work | Passed |
 | Every navigation item, predictions and dark-theme contrast | Passed |
 | Team create/edit/switch isolation and member archive/reassign/restore through UI | Passed |
+| Kanban drag and calendar drag-to-review | Passed |
 | JSON backup restore, demo reset/exit and page reload | Passed |
 | JavaScript page errors during walkthrough | None |
 

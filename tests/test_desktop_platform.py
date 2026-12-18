@@ -136,3 +136,17 @@ def test_restore_retains_deleted_task_history(platform):
     s.delete('t');backup=s.snapshot()
     assert s.restore(backup)['restored']
     assert len(s.list_tracking())==1 and len(s.list_sessions())==1 and not s.list_tasks()
+
+def test_cross_member_dependency_and_partial_external_plan(platform):
+    s=platform.team('alpha');s.save_member({'id':'other','name':'Other Member','dailyMinutes':240})
+    s.save({**task('parent'),'duration':120});s.save({**task('child',owner='other'),'dependencies':['parent']})
+    tomorrow=date.today()+timedelta(days=1)
+    while tomorrow.weekday()>4:tomorrow+=timedelta(days=1)
+    # An incomplete plan for a nonselected member must not release its dependent.
+    s.save_session({'taskId':'parent','date':tomorrow.isoformat(),'start':'09:00','duration':30})
+    preview=s.plan({'start':tomorrow.isoformat(),'owner':'other'})
+    assert not preview['sessions'] and preview['unplaced']
+    full=s.plan({'start':tomorrow.isoformat()});assert not full['unplaced']
+    parent_end=max((x['date'],minutes(x['start'])+x['blockMinutes']) for x in full['sessions'] if x['taskId']=='parent')
+    child_start=min((x['date'],minutes(x['start'])) for x in full['sessions'] if x['taskId']=='child')
+    assert parent_end<=child_start
