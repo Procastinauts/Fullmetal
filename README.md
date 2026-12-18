@@ -101,3 +101,9 @@ This check copies the embedding into an isolated temporary directory, initialize
 ## Double-click Windows edition
 
 A portable edition is built by **Build Windows application** in GitHub Actions. A successful build publishes `Orbit-Windows.zip` under this repository's Releases. Extract the whole ZIP, then open **Orbit.exe**. Keep the small Orbit window running while you use the browser dashboard; close it to stop Orbit. There is no Python or VS Code installation and normal use is offline. Records are saved under your Windows Local AppData directory, separately from the downloaded app. See packaging/README.md for build details. Do not assume an executable is available until the Windows workflow has completed successfully.
+
+## Native desktop edition (Tauri 2)
+
+The native upgrade opens its own Windows window and uses private Rust/Python IPC, with no browser or localhost server. The **Build native Orbit desktop** workflow builds an NSIS setup executable, then installs, launches, reopens and uninstalls it before publishing. Download only a successful native release. The earlier portable/browser edition remains available separately.
+
+See `UPGRADE.md` for architecture, preservation decisions and scope. The native interface adds teams/workspaces, dynamic members, availability, task boards, dependency scheduling, explanations, an isolated 4-team demo and team JSON backups. On-time probabilities and calibrated confidence remain unavailable rather than fabricated.

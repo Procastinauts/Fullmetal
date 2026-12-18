@@ -34,13 +34,17 @@ def main():
     from intelligence.service import Intelligence
     Intelligence().install_embedding()
     compiler=Path(os.environ['WINDIR'])/'Microsoft.NET'/'Framework64'/'v4.0.30319'/'csc.exe'
-    run(str(compiler),'/nologo','/target:winexe','/reference:System.Windows.Forms.dll','/reference:System.Drawing.dll',
+    if '--stage-only' not in sys.argv:
+        run(str(compiler),'/nologo','/target:winexe','/reference:System.Windows.Forms.dll','/reference:System.Drawing.dll',
         '/reference:System.Web.Extensions.dll','/out:'+str(OUT/'Orbit.exe'),str(ROOT/'packaging'/'OrbitLauncher.cs'))
     # Include the redistributable C runtime DLLs available on the build runner.
     for name in ('vcruntime140.dll','vcruntime140_1.dll','msvcp140.dll','concrt140.dll'):
         source=Path(os.environ['WINDIR'])/'System32'/name
         if source.exists():shutil.copy2(source,runtime/name)
     run(str(runtime/'python.exe'),'-c','import numpy,sklearn,torch,sentence_transformers; print("Portable runtime imports OK")')
+    if '--stage-only' in sys.argv:
+        print('Staged portable runtime for the Tauri installer')
+        return
     result=subprocess.run([str(OUT/'Orbit.exe'),'--smoke-test'],timeout=180)
     if result.returncode:raise SystemExit('Native Windows application smoke test failed')
     shutil.make_archive(str(ROOT/'dist'/'Orbit-Windows'),'zip',ROOT/'dist','Orbit')

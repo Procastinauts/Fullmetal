@@ -58,8 +58,16 @@ async fn import_document()->Result<Option<String>,String>{
         match path {Some(p)=>{if std::fs::metadata(&p).map_err(|e|e.to_string())?.len()>12_000_000{return Err("Backup exceeds 12 MB".into());}Ok(Some(std::fs::read_to_string(p).map_err(|e|e.to_string())?))},None=>Ok(None)}
     }).await.map_err(|e|e.to_string())?
 }
+#[tauri::command]
+fn native_smoke_result(app:tauri::AppHandle,passed:bool,message:String)->Result<(),String>{
+    if !std::env::args().any(|a|a=="--smoke-test"){return Err("Test callback is disabled".into());}
+    if let Ok(path)=std::env::var("ORBIT_SMOKE_REPORT"){std::fs::write(path,&message).map_err(|e|e.to_string())?;}
+    app.exit(if passed{0}else{1});Ok(())
+}
 fn main(){
-    tauri::Builder::default().manage(Runtime::default()).invoke_handler(tauri::generate_handler![orbit_request,export_document,import_document])
+    tauri::Builder::default().plugin(tauri_plugin_single_instance::init(|app,_args,_cwd|{
+        if let Some(window)=app.get_webview_window("main"){let _=window.show();let _=window.set_focus();}
+    })).manage(Runtime::default()).invoke_handler(tauri::generate_handler![orbit_request,export_document,import_document,native_smoke_result])
     .setup(|app|{
         if std::env::args().any(|a|a=="--smoke-test"){
             let handle=app.handle().clone();
@@ -73,11 +81,25 @@ fn main(){
                     let team=demo["selectedTeam"].as_str().ok_or("No demo team")?;
                     let predictions=request(&handle,&state,"predictions".into(),json!({"teamId":team}))?;
                     if predictions.as_array().map_or(0,|v|v.len())<10{return Err("Predictions missing".into());}
-                    request(&handle,&state,"demo.exit".into(),json!({}))?;
+
                     Ok(json!({"native":true,"models":true,"demo":true,"predictions":true}))
                 })();
-                if let Ok(path)=std::env::var("ORBIT_SMOKE_REPORT"){let _=std::fs::write(path,format!("{outcome:?}"));}
-                handle.exit(if outcome.is_ok(){0}else{1});
+                if let Err(error)=outcome {
+                    let _=native_smoke_result(handle,false,error);return;
+                }
+                let script=r#"(async()=>{try{
+                    for(let i=0;i<100 && !window.__TAURI__?.core;i++)await new Promise(r=>setTimeout(r,100));
+                    const invoke=window.__TAURI__.core.invoke;
+                    const snapshot=await invoke('orbit_request',{action:'state',data:{}});
+                    if(snapshot.teams.length!==4)throw Error('WebView IPC demo state missing');
+                    for(let i=0;i<100 && document.querySelectorAll('nav button').length<9;i++)await new Promise(r=>setTimeout(r,100));
+                    if(document.querySelectorAll('nav button').length!==9)throw Error('Native navigation did not render');
+                    await invoke('orbit_request',{action:'demo.exit',data:{}});
+                    await invoke('native_smoke_result',{passed:true,message:'PASS: installed native window, frontend IPC, bundled models, demo, predictions, navigation and shutdown'});
+                }catch(e){await window.__TAURI__.core.invoke('native_smoke_result',{passed:false,message:String(e)});}})();"#;
+                if let Some(window)=handle.get_webview_window("main"){
+                    if let Err(e)=window.eval(script){let _=native_smoke_result(handle,false,e.to_string());}
+                }else{let _=native_smoke_result(handle,false,"Native window missing".into());}
             });
         }
         Ok(())

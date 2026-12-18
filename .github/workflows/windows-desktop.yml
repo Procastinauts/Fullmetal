@@ -1,15 +1,5 @@
 name: Build Windows application
 on:
-  push:
-    branches: [kabilan]
-    paths:
-      - 'packaging/**'
-      - '.github/workflows/windows-desktop.yml'
-      - 'main.py'
-      - 'src/orbit/app/**'
-      - 'src/orbit/intelligence/**'
-      - 'src/orbit/optimizer/**'
-      - 'requirements*.txt'
   workflow_dispatch:
 permissions:
   contents: write

@@ -295,7 +295,7 @@ class Service:
         return row
 
     def export_tracking(self):
-        rows=self.list_tracking()
+        rows=sorted(self.list_tracking(),key=lambda row:row.get('Actual_Finish',row.get('Date','')))
         if not rows: raise ValueError('Record at least one completed session first')
         path=self.db_path.parent/'tracking.csv'
         with path.open('w',newline='',encoding='utf-8') as f:

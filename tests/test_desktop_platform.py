@@ -109,3 +109,30 @@ def test_legacy_migration_keeps_original_sessions(tmp_path,intelligence):
     assert (tmp_path/'tasks.sqlite').read_bytes()==before
     assert s.list_sessions()==sessions and s.members()
     assert s.settings()['preethi']['profile']=='Disciplined'
+
+def test_archived_history_backup_and_future_schema_guard(platform,tmp_path):
+    import sqlite3
+    s=platform.team('alpha');s.save({**task(),'status':'done'})
+    s.remove_member({'id':'m'})
+    backup=s.snapshot();assert s.restore(backup)['restored'];assert s.members()[0]['archived']
+    future=tmp_path/'future.sqlite'
+    with sqlite3.connect(future) as db:db.execute('PRAGMA user_version=999')
+    with pytest.raises(ValueError,match='newer'):TeamService(future,s.svc)
+
+def test_archiving_workspace_hides_team(platform):
+    platform.entity('workspaces',{'id':'w','name':'Test organization','archived':True})
+    assert platform.state()['selectedTeam'] is None
+    assert not platform.state()['tasks']
+
+def test_restore_retains_deleted_task_history(platform):
+    from datetime import datetime,timezone
+    s=platform.team('alpha');s.save(task())
+    day=date.today()
+    while day.weekday()>4:day-=timedelta(days=1)
+    # History may precede the current planning window; the original API supports actual timestamps.
+    t=s._get('tasks','t');t['startDate']=day.isoformat();s.save(t)
+    session=s.save_session({'taskId':'t','date':day.isoformat(),'start':'09:00','duration':30})
+    now=datetime.now(timezone.utc);s.start_session({'id':session['id'],'actualStart':(now-timedelta(minutes=10)).isoformat()});s.finish_session({'id':session['id'],'actualFinish':(now-timedelta(minutes=1)).isoformat()})
+    s.delete('t');backup=s.snapshot()
+    assert s.restore(backup)['restored']
+    assert len(s.list_tracking())==1 and len(s.list_sessions())==1 and not s.list_tasks()

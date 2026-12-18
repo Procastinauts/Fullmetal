@@ -5,8 +5,9 @@ on:
     branches: [kabilan]
     paths:
       - 'src-tauri/**'
-      - 'src/orbit/workspace_core/**'
-      - 'src/orbit/desktop/**'
+      - 'src/orbit/**'
+      - 'packaging/build_windows.py'
+      - 'requirements*.txt'
       - 'desktop_rpc.py'
       - 'package*.json'
       - '.github/workflows/native-desktop.yml'
@@ -21,10 +22,14 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12.10'
+          cache: 'pip'
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
       - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
       - name: Prepare Python runtime and original regression checks
         shell: pwsh
         run: |
@@ -33,7 +38,7 @@ jobs:
           .\.buildenv\Scripts\python.exe -m pip install torch --index-url https://download.pytorch.org/whl/cpu
           .\.buildenv\Scripts\python.exe -m pip install -r requirements.txt pytest
           .\.buildenv\Scripts\python.exe -m pytest -q
-          .\.buildenv\Scripts\python.exe packaging/build_windows.py
+          .\.buildenv\Scripts\python.exe packaging/build_windows.py --stage-only
       - name: Build Tauri Windows installer
         shell: pwsh
         run: |

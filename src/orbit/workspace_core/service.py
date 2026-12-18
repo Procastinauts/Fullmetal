@@ -2,6 +2,7 @@
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from dataclasses import asdict
+from contextlib import contextmanager
 import csv
 import io
 import json
@@ -31,6 +32,14 @@ def strings(value, label, maximum=30):
 
 class TeamService(Service):
     def __init__(self,path,intelligence):
+        path=Path(path)
+        if path.exists():
+            with sqlite3.connect(path) as check:version=check.execute('PRAGMA user_version').fetchone()[0]
+            if version>SCHEMA:raise ValueError('This database was created by a newer Orbit version')
+            if version==0:
+                backup=path.with_name('before-desktop-migration.sqlite')
+                if not backup.exists():
+                    with sqlite3.connect(path) as source,sqlite3.connect(backup) as dest:source.backup(dest)
         super().__init__(path,intelligence,owners=[])
         with self.connect() as db:
             db.execute('CREATE TABLE IF NOT EXISTS members (id TEXT PRIMARY KEY, record TEXT NOT NULL)')
@@ -67,7 +76,7 @@ class TeamService(Service):
             self._put(db,'settings',key,{'owner':key,**{k:m[k] for k in ('profile','sleepHours','dailyMinutes','dayStart','lifeContext')}})
             # Preserve outcomes; invalidate all pending work affected by availability changes.
             for s in self.list_sessions():
-                if s['owner']==key and s['state']=='pending':db.execute('DELETE FROM sessions WHERE id=?',(s['id'],))
+                if s['state']=='pending':db.execute('DELETE FROM sessions WHERE id=?',(s['id'],))
             self._changed(db)
         self.owners={x['id'] for x in self.members() if not x['archived']}
         return m
@@ -80,7 +89,7 @@ class TeamService(Service):
         with self.connect() as db:
             for t in active:t['owner']=replacement;self._put(db,'tasks',t['id'],t)
             for s in self.list_sessions():
-                if s['owner']==old['id'] and s['state']=='pending':db.execute('DELETE FROM sessions WHERE id=?',(s['id'],))
+                if s['state']=='pending':db.execute('DELETE FROM sessions WHERE id=?',(s['id'],))
             old['archived']=True;self._put(db,'members',old['id'],old);self._changed(db)
         self.owners.discard(old['id']);return old
 
@@ -206,6 +215,9 @@ class TeamService(Service):
         # Validate in isolation before touching live records. Never deserialize executable model artifacts.
         stage=self.db_path.with_name('restore-'+uuid.uuid4().hex+'.sqlite')
         try:
+            for name in ('members','tasks'):
+                keys=[r.get('id') for r in tables[name]]
+                if len(set(keys))!=len(keys):raise ValueError('Duplicate backup records')
             check=TeamService(stage,self.svc)
             for m in tables['members']:check.save_member({**m,'archived':False})
             pending=list(tables['tasks'])
@@ -218,13 +230,19 @@ class TeamService(Service):
                     if key in seen:raise ValueError('Duplicate backup record')
                     seen.add(key)
                     if name=='sessions':
-                        if row.get('taskId') not in tasks or row.get('owner') not in members or tasks[row['taskId']]['owner']!=row['owner'] and row.get('state')=='pending':raise ValueError('Orphan or misassigned session')
+                        historical=row.get('state')=='done' and any(x.get('Session_ID')==row.get('id') for x in tables['tracking'])
+                        if (row.get('taskId') not in tasks and not historical) or row.get('owner') not in members or (row.get('state')=='pending' and tasks[row['taskId']]['owner']!=row['owner']):raise ValueError('Orphan or misassigned session')
                         date.fromisoformat(row['date']);minutes(row['start']);number(row['duration'],1,1440,'Session duration');number(row['blockMinutes'],1,1440,'Session block');number(row['progressMinutes'],0,1440,'Progress')
                         if row.get('state') not in ('pending','running','done'):raise ValueError('Unknown session state')
                     elif name=='tracking':
                         if row.get('Participant_ID') not in members:raise ValueError('Unknown historical member')
                         for field in ('Active_Duration_Mins','Progress_Mins','Procrastination_Mins'):number(row[field],0,1000000,field)
                     elif key not in members:raise ValueError('Unknown member settings')
+                    elif name=='settings':check.save_settings(row)
+            with check.connect() as db:
+                for row in tables['sessions']:check._put(db,'sessions',row['id'],row)
+            for row in tables['sessions']:
+                if row['state']=='pending':check.save_session(row)
             if any(s['state']=='running' for s in self.list_sessions()):raise ValueError('Finish running work before restoring')
             safety=self.db_path.with_name('before-restore-'+uuid.uuid4().hex+'.sqlite')
             with sqlite3.connect(self.db_path) as source,sqlite3.connect(safety) as dest:source.backup(dest)
@@ -243,6 +261,11 @@ class Platform:
     def __init__(self,root=None,intelligence=None):
         self.root=Path(root or DATA);self.root.mkdir(parents=True,exist_ok=True);self.svc=intelligence or Intelligence();self.demo=False;self.cache={}
         self.registry=self.root/'workspaces.sqlite'
+        if self.registry.exists():
+            check=sqlite3.connect(self.registry)
+            try:
+                if check.execute('PRAGMA user_version').fetchone()[0]>SCHEMA:raise ValueError('Workspace registry requires a newer Orbit version')
+            finally:check.close()
         with self.connect() as db:
             for name in ('workspaces','teams'):db.execute(f'CREATE TABLE IF NOT EXISTS {name} (id TEXT PRIMARY KEY, record TEXT NOT NULL)')
             db.execute(f'PRAGMA user_version={SCHEMA}')
@@ -262,10 +285,15 @@ class Platform:
             # Enrich migrated tasks without invalidating the original pending sessions.
             with target.connect() as db:
                 for task in target._list('tasks'):
-                    task.update(title=task['description'][:120],dependencies=[],tags=[],notes='',startDate=date.today().isoformat(),completedAt=None)
+                    task.update(title=task['description'][:120],dependencies=[],tags=[],notes='',startDate=min(date.today().isoformat(),task['due']),completedAt=None)
                     target._put(db,'tasks',task['id'],task)
 
-    def connect(self):return sqlite3.connect(self.registry)
+    @contextmanager
+    def connect(self):
+        db=sqlite3.connect(self.registry)
+        try:
+            with db:yield db
+        finally:db.close()
     def entities(self,name):
         with self.connect() as db:return [json.loads(x[0]) for x in db.execute(f'SELECT record FROM {name} ORDER BY id')]
     def entity(self,name,r):
@@ -283,7 +311,9 @@ class Platform:
         if key not in self.cache:self.cache[key]=TeamService(self.root/'teams'/key/'tasks.sqlite',self.svc)
         return self.cache[key]
     def state(self,key=None):
-        teams=self.entities('teams');selected=key or next((t['id'] for t in teams if not t['archived']),None)
+        teams=self.entities('teams');workspaces=self.entities('workspaces')
+        active=[t['id'] for t in teams if not t['archived'] and any(w['id']==t['workspaceId'] and not w['archived'] for w in workspaces)]
+        selected=key if key in active else next(iter(active),None)
         result={'demo':self.demo,'workspaces':self.entities('workspaces'),'teams':teams,'selectedTeam':selected,'schema':SCHEMA}
         if selected:
             s=self.team(selected);result.update(tasks=s.list_tasks(),sessions=s.list_sessions(),members=s.members(),analytics=s.analytics(),reports=s.reports())
