@@ -51,3 +51,7 @@ Implemented: nine navigation views; light/dark themes; workspace/team create/ren
 ## User instructions
 
 Use the native release's setup executable. Install for the current Windows user, then launch Orbit from the Start Menu or desktop. Choose **Create My Workspace** or **Explore Demo**. Core use is offline. Use Settings → Export team JSON before bulk changes. Uninstall from Windows Settings; user records remain available for a later installation.
+
+## Release publication boundary
+
+An earlier native installer run (50227046486) passed compilation, installation, model/demo launch, relaunch and the uninstall checks, then GitHub denied release creation with HTTP 403 (resource not accessible by integration). Its installer was retained by Actions. This is a publishing-permission failure, not a failed application launch. Future workflow versions keep public publication optional after the validated installer artifact is uploaded. The latest revision's native validation is recorded separately when complete.

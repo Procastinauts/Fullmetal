@@ -10,7 +10,6 @@ on:
       - 'requirements*.txt'
       - 'desktop_rpc.py'
       - 'package*.json'
-      - '.github/workflows/native-desktop.yml'
 permissions:
   contents: write
 jobs:
@@ -72,9 +71,14 @@ jobs:
           name: Orbit-native-Windows
           path: |
             src-tauri/target/release/bundle/nsis/*-setup.exe
-      - name: Publish native installer
+      - name: Publish native installer when repository permissions allow
+        continue-on-error: true
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release create "orbit-native-${{ github.run_number }}" src-tauri/target/release/bundle/nsis/*-setup.exe --target "${{ github.sha }}" --title 'Orbit native desktop 0.2' --notes 'Native Tauri Windows application. Local Python models, isolated demo, teams, availability-aware planning and team backups. Unsigned student application; predictive validity remains experimental.' --latest
+          if ($LASTEXITCODE -ne 0) {
+            Write-Warning 'Public release publication was denied. The validated installer remains in the Orbit-native-Windows build artifact.'
+            exit 0
+          }
